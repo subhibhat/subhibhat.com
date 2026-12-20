@@ -1,18 +1,20 @@
+/* Colours come from Khai Tun himself: dark is his black mask, light is his fawn coat */
 :root {
-  --bg: #0b0b0c;
-  --fg: #f2f2f0;
-  --muted: #8a8a88;
-  --line: rgba(242, 242, 240, 0.12);
-  --sans: 'Inter', 'Noto Sans Thai', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --mono: 'JetBrains Mono', 'Noto Sans Thai', ui-monospace, Consolas, monospace;
+  --bg: #26201d;
+  --fg: #efdec6;
+  --muted: #a8957f;
+  --line: rgba(239, 222, 198, 0.18);
+  --sans: 'IBM Plex Sans Thai Looped', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* one typeface for everything; older components still ask for --mono */
+  --mono: var(--sans);
   color-scheme: dark;
 }
 
 :root[data-theme='light'] {
-  --bg: #f4f3ef;
-  --fg: #111112;
-  --muted: #6b6b68;
-  --line: rgba(17, 17, 18, 0.12);
+  --bg: #e6cfac;
+  --fg: #2b2522;
+  --muted: #6c5644;
+  --line: rgba(43, 37, 34, 0.2);
   color-scheme: light;
 }
 
@@ -45,7 +47,7 @@ body {
   background: var(--bg);
   color: var(--fg);
   font-family: var(--sans);
-  font-weight: 300;
+  font-weight: 400;
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
 }
