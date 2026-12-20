@@ -7,7 +7,8 @@
 
   // Khai Tun, living on the page: he wanders back and forth, sits, sniffs the floor and naps,
   // choosing what to do next by himself. He watches the cursor when he's not busy, and a click says hi.
-  // `stage()` returns { top, bottom } in pixels: the free space he should live in on portrait screens
+  // `stage()` returns { top, bottom, textRight } in pixels: the free space above the name on portrait
+  // screens, and where the name and works line end on wide ones, so he never wanders over the text
   let { stage = null } = $props();
 
   let canvas;
@@ -17,6 +18,10 @@
   const BUBBLE_MS = 1400;
   const SNORE_MS = 2600;
   const STAGE_PADDING = 16;
+  // the least room between him and any text, in pixels
+  const TEXT_GAP = 48;
+  // he stops growing past this on very large screens, in pixels
+  const MAX_HEIGHT = 380;
   const LANDSCAPE_ASPECT = 1.2;
   // his height standing, in his own units, used to size him on screen
   const BODY_HEIGHT = 1.5;
@@ -97,29 +102,34 @@
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
 
+      const area = stage?.() ?? { top: height * 0.08, bottom: height * 0.5, textRight: width * 0.45 };
       let floor, tall, left, right;
       if (width > 900 || width / height > LANDSCAPE_ASPECT) {
-        // wide screens: he has the right-hand side of the page, away from the name
+        // wide screens: the right-hand side of the page, starting well clear of the name and works line
         floor = height * 0.8;
-        tall = Math.min(height * 0.34, width * 0.2);
-        left = width * 0.5;
-        right = width * 0.94;
+        left = Math.max(width * 0.5, area.textRight + TEXT_GAP);
+        right = width * 0.95;
+        tall = Math.min(height * 0.34, width * 0.2, (right - left) * 0.7, MAX_HEIGHT);
       } else {
-        // portrait: the gap between the header and the name
-        const area = stage?.() ?? { top: height * 0.08, bottom: height * 0.5 };
-        floor = area.bottom - STAGE_PADDING;
-        tall = Math.min((area.bottom - area.top - STAGE_PADDING * 2) * 0.8, width * 0.42);
-        left = width * 0.08;
-        right = width * 0.92;
+        // portrait: the gap between the header and the name, with room to spare above the name
+        const gap = Math.max(TEXT_GAP, height * 0.06);
+        floor = area.bottom - gap;
+        tall = Math.min((floor - area.top - STAGE_PADDING) * 0.62, width * 0.36);
+        left = width * 0.06;
+        right = width * 0.94;
       }
 
       const ground = onPlane(width / 2, floor);
       const top = onPlane(width / 2, floor - tall);
       floorY = ground.y;
       scale = (top.y - ground.y) / BODY_HEIGHT;
-      // keep his whole body (about one body length either side of his middle) inside the strip
+      // keep his whole body (about one body length either side of his middle) inside the strip,
+      // or park him in the middle of it if it's too narrow to walk in
       const margin = scale * 1.0;
-      pug.setRange(onPlane(left, floor).x + margin, onPlane(right, floor).x - margin);
+      const from = onPlane(left, floor).x + margin;
+      const to = onPlane(right, floor).x - margin;
+      if (from < to) pug.setRange(from, to);
+      else pug.setRange((from + to) / 2, (from + to) / 2);
 
       uniforms.uProjectionInverse.value.copy(camera.projectionMatrixInverse);
       uniforms.uCameraWorld.value.copy(camera.matrixWorld);
@@ -226,6 +236,8 @@
     // measure again once the page around us has mounted, and when the web fonts change the text height
     requestAnimationFrame(resize);
     document.fonts?.ready.then(resize);
+    // and once the name has finished typing and settled
+    const settle = setTimeout(resize, 2000);
     render();
     window.addEventListener('resize', resize);
     window.addEventListener('pointermove', onPointerMove);
@@ -234,6 +246,7 @@
 
     return () => {
       cancelAnimationFrame(frame);
+      clearTimeout(settle);
       window.removeEventListener('resize', resize);
       window.removeEventListener('pointermove', onPointerMove);
       canvas.removeEventListener('pointerdown', onBoop);

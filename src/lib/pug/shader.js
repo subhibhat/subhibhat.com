@@ -103,7 +103,8 @@ export const fragmentShader = /* glsl */ `
 
     // the black mask: a puffy two-part muzzle and chin, and the folded ears
     vec3 mq = vec3(abs(hp.x), hp.y, hp.z);
-    float puff = 1.0 + uPuff * 0.1;
+    // the head never squashes: only the body breathes
+    float puff = 1.0;
     float muzzle = sdEllipsoid(mq - vec3(0.09, -0.14, 0.37), vec3(0.15, 0.13, 0.11) * puff);
     muzzle = smin(muzzle, sdEllipsoid(hp - vec3(0.0, -0.25, 0.36), vec3(0.15, 0.08, 0.09)), 0.05);
     vec3 ep = mq - vec3(0.34, 0.3, 0.0);
@@ -116,7 +117,8 @@ export const fragmentShader = /* glsl */ `
 
     float nose = sdEllipsoid(hp - vec3(0.0, -0.035, 0.47), vec3(0.1, 0.06, 0.05));
     vec3 eq = mq - vec3(0.19, 0.05, 0.37);
-    float eyes = sdEllipsoid(eq, vec3(0.105, 0.105 * max(uOpen, 0.08), 0.08));
+    // shut eyes are painted on (see furColor), so the eyeballs simply go away
+    float eyes = uOpen > 0.12 ? sdEllipsoid(eq, vec3(0.105, 0.105 * uOpen, 0.08)) : 1e3;
     float tongue = uTongue > 0.02
       ? sdEllipsoid(hp - vec3(0.0, -0.28 - 0.03 * uTongue, 0.44), vec3(0.065, 0.08, 0.03) * uTongue)
       : 1e3;
@@ -172,7 +174,7 @@ export const fragmentShader = /* glsl */ `
       float muzzle = length((hp.xy - vec2(0.0, -0.15)) / vec2(0.3, 0.2));
       color = mix(color, uMask, smoothstep(1.02, 0.92, muzzle) * smoothstep(0.2, 0.28, hp.z));
       float eyePatch = smoothstep(0.17, 0.13, length(eq.xy * vec2(1.0, 1.1)));
-      color = mix(color, uMask, eyePatch * 0.6);
+      color = mix(color, uMask, eyePatch * mix(0.3, 0.6, uOpen));
 
       // pink cheeks
       float blush = smoothstep(0.1, 0.0, length(vec2(abs(hp.x) - 0.31, hp.y + 0.1)));
@@ -186,8 +188,8 @@ export const fragmentShader = /* glsl */ `
 
       // shut eyes are a soft curved line
       if (uOpen < 0.3) {
-        float lid = abs(length(eq.xy - vec2(0.0, 0.07)) - 0.1);
-        color = mix(color, uInk, smoothstep(0.016, 0.007, lid) * step(eq.y, 0.0) * (1.0 - uOpen / 0.3));
+        float lid = abs(length(eq.xy - vec2(0.0, 0.06)) - 0.09);
+        color = mix(color, uEye, smoothstep(0.018, 0.008, lid) * step(eq.y, 0.03) * (1.0 - uOpen / 0.3));
       }
     }
     return color;

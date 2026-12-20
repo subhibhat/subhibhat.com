@@ -16,9 +16,21 @@
   let header;
   let hero;
 
-  // On portrait screens Khai Tun lives in the gap between the header and the text
+  // On portrait screens Khai Tun lives in the gap between the header and the text; on wide screens
+  // he keeps to the right of where the name and works line end
   // (offsets rather than bounding rects, so the hero's fly-in animation doesn't skew the numbers)
-  const stage = () => (header && hero ? { top: header.offsetTop + header.offsetHeight, bottom: hero.offsetTop } : null);
+  const stage = () => {
+    if (!header || !hero) return null;
+    const textRight = Math.max(
+      0,
+      ...[...hero.querySelectorAll('h1 .line, .works li')].map((element) => {
+        let left = 0;
+        for (let node = element; node && node !== document.body; node = node.offsetParent) left += node.offsetLeft;
+        return left + element.offsetWidth;
+      })
+    );
+    return { top: header.offsetTop + header.offsetHeight, bottom: hero.offsetTop, textRight };
+  };
 
   onMount(() => {
     const format = new Intl.DateTimeFormat('en-GB', {
