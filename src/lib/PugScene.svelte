@@ -22,6 +22,9 @@
   const TEXT_GAP = 48;
   // he stops growing past this on very large screens, in pixels
   const MAX_HEIGHT = 380;
+  // on portrait screens: room left above the name, and his biggest size
+  const PORTRAIT_GAP = 48;
+  const PORTRAIT_MAX_HEIGHT = 400;
   const LANDSCAPE_ASPECT = 1.2;
   // his height standing, in his own units, used to size him on screen
   const BODY_HEIGHT = 1.5;
@@ -111,10 +114,9 @@
         right = width * 0.95;
         tall = Math.min(height * 0.34, width * 0.2, (right - left) * 0.7, MAX_HEIGHT);
       } else {
-        // portrait: the gap between the header and the name, with room to spare above the name
-        const gap = Math.max(TEXT_GAP, height * 0.06);
-        floor = area.bottom - gap;
-        tall = Math.min((floor - area.top - STAGE_PADDING) * 0.62, width * 0.36);
+        // portrait: standing a little above the name, a good size without filling the space
+        floor = area.bottom - Math.max(PORTRAIT_GAP, height * 0.06);
+        tall = Math.min((floor - area.top - STAGE_PADDING) * 0.62, width * 0.52, PORTRAIT_MAX_HEIGHT);
         left = width * 0.06;
         right = width * 0.94;
       }
@@ -123,9 +125,9 @@
       const top = onPlane(width / 2, floor - tall);
       floorY = ground.y;
       scale = (top.y - ground.y) / BODY_HEIGHT;
-      // keep his whole body (about one body length either side of his middle) inside the strip,
+      // keep his whole body (he's a little over one body length long) inside the strip,
       // or park him in the middle of it if it's too narrow to walk in
-      const margin = scale * 1.0;
+      const margin = scale * 0.7;
       const from = onPlane(left, floor).x + margin;
       const to = onPlane(right, floor).x - margin;
       if (from < to) pug.setRange(from, to);
