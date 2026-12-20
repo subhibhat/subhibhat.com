@@ -1,5 +1,5 @@
 <script>
-  // Khai Tun as a soft, rounded 3D pug; './lib/MorphScene.svelte' is the earlier particle version
+  // Khai Tun as a 3D cartoon pug who wanders about; './lib/MorphScene.svelte' is the earlier particle version
   import Scene from './lib/PugScene.svelte';
   import CookieConsent from './lib/CookieConsent.svelte';
   import { openSettings as openPrivacySettings } from './lib/consent.js';

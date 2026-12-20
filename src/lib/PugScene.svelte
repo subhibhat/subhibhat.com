@@ -1,233 +1,225 @@
 <script>
   import { onMount } from 'svelte';
   import * as THREE from 'three';
-  import { buildPug } from './pug3d/model.js';
+  import { createPug } from './pug/rig.js';
+  import { fragmentShader, vertexShader } from './pug/shader.js';
   import { playBoop, setSoundScene } from './sound/index.js';
 
-  // Khai Tun as a soft, rounded 3D pug. He sits, breathes, blinks, flicks his ears and pants,
-  // follows the cursor with his head, then lies down for a nap with a paw by his face and snores
-  // for a while before sitting up again.
-  // `stage()` returns { top, bottom } in pixels: the free space he should fit into on portrait screens
+  // Khai Tun, living on the page: he wanders back and forth, sits, sniffs the floor and naps,
+  // choosing what to do next by himself. He watches the cursor when he's not busy, and a click says hi.
+  // `stage()` returns { top, bottom } in pixels: the free space he should live in on portrait screens
   let { stage = null } = $props();
 
   let canvas;
   let bubbles = $state([]);
   let snores = $state([]);
 
-  const DAY = [
-    { name: 'awake', seconds: 16, sound: { cue: 'yip' }, boops: ['ไข่ตุ๋น!', 'ปั๊กกันดุ่น', 'กันดุ่ย', 'ดุ่ยศักดิ์'] },
-    { name: 'asleep', seconds: 11, sound: { cue: 'yawn', ambience: 'snore' }, boops: ['คร่อก…', 'ฝันถึงขนม', 'อย่าเพิ่งปลุก'] },
-  ];
-
   const BUBBLE_MS = 1400;
   const SNORE_MS = 2600;
-  const BLINK_SECONDS = 0.16;
-  const SETTLE_SECONDS = 3;
-  const BREATH_AWAKE = 1.8;
-  const BREATH_ASLEEP = 1.05;
-  // portrait layout: half the room he needs (pug-local units) and breathing space in px
-  const SHAPE_HALF_HEIGHT = 1.15;
-  const SHAPE_HALF_WIDTH = 1.15;
   const STAGE_PADDING = 16;
   const LANDSCAPE_ASPECT = 1.2;
-  const WIDE_SCALE = 1.15;
+  // his height standing, in his own units, used to size him on screen
+  const BODY_HEIGHT = 1.4;
+
+  const COLORS = {
+    uFur: '#efe0c6',
+    uBelly: '#f3d8cf',
+    uMask: '#3a3330',
+    uEye: '#14100e',
+    uTongueColor: '#e27d84',
+    uInk: '#2f2a28',
+  };
+  const hex = (value) => new THREE.Vector3(...[1, 3, 5].map((start) => parseInt(value.slice(start, start + 2), 16) / 255));
+  const LIGHT = new THREE.Vector3(-0.45, 0.85, 0.65).normalize();
 
   onMount(() => {
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 
+    const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
+    camera.position.set(0, 2.2, 10);
+    camera.lookAt(0, 0.6, 0);
+
+    const uniforms = {
+      uCameraWorld: { value: new THREE.Matrix4() },
+      uProjectionInverse: { value: new THREE.Matrix4() },
+      uCameraPosition: { value: new THREE.Vector3() },
+      uPixelAngle: { value: 0.001 },
+      uRoot: { value: new THREE.Vector3() },
+      uScale: { value: 1 },
+      uYaw: { value: 0 },
+      uBody: { value: new THREE.Vector3() },
+      uBodyInverse: { value: new THREE.Matrix3() },
+      uBodySize: { value: new THREE.Vector3() },
+      uHead: { value: new THREE.Vector3() },
+      uHeadInverse: { value: new THREE.Matrix3() },
+      uJoints: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) },
+      uPaws: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) },
+      uOpen: { value: 1 },
+      uEars: { value: new THREE.Vector2() },
+      uWag: { value: 0 },
+      uPuff: { value: 0 },
+      uTongue: { value: 0 },
+      uLight: { value: new THREE.Vector3() },
+      ...Object.fromEntries(Object.entries(COLORS).map(([name, value]) => [name, { value: hex(value) }])),
+    };
+
+    const material = new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms, transparent: true, depthTest: false, depthWrite: false });
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
+    screen.frustumCulled = false;
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
-    camera.position.set(0, 0.15, 5);
+    scene.add(screen);
 
-    scene.add(new THREE.HemisphereLight('#fff3e2', '#7a5c44', 1.2));
-    const sun = new THREE.DirectionalLight('#ffffff', 2);
-    sun.position.set(-2.5, 3, 4);
-    scene.add(sun);
+    const pug = createPug({
+      onAction: (name, action) => setSoundScene(action.sound ?? null),
+    });
+    pug.setStill(reducedMotion.matches);
 
-    const pug = buildPug();
-    scene.add(pug.root);
-    // a slight three-quarter turn towards the name
-    const TURN = -0.35;
+    // where he lives on screen: a strip of floor, how big he is, and the left/right edges he may wander to
+    let floorY = 0;
+    let scale = 1;
+    let frame = 0;
 
-    const raycaster = new THREE.Raycaster();
-    const pointer = new THREE.Vector2();
-    const smoothPointer = new THREE.Vector2();
-    let pointerInside = false;
-    const origin = new THREE.Vector2();
-
-    function onPointerMove(event) {
-      pointer.set((event.clientX / window.innerWidth) * 2 - 1, -(event.clientY / window.innerHeight) * 2 + 1);
-      pointerInside = true;
-      canvas.style.cursor = overPug() ? 'pointer' : '';
+    function onPlane(px, py) {
+      const ndc = new THREE.Vector3((px / window.innerWidth) * 2 - 1, -(py / window.innerHeight) * 2 + 1, 0.5).unproject(camera);
+      const direction = ndc.sub(camera.position).normalize();
+      return camera.position.clone().add(direction.multiplyScalar(-camera.position.z / direction.z));
     }
-
-    function overPug() {
-      raycaster.setFromCamera(pointer, camera);
-      return raycaster.intersectObjects(pug.hitMeshes, false).length > 0;
-    }
-
-    let stepIndex = 0;
-    let stepStart = 0;
-    let sleep = 0;
-    let boop = 0;
-    let blinkAt = 2;
-    let flickAt = 3;
-    let flickSide = 0;
-    let flickStart = -10;
-    let lastSnore = 0;
-    let bubbleId = 0;
-    const boopCounts = new Map();
-
-    const now = () => (performance.now() - start) / 1000;
-
-    function goTo(index, elapsed) {
-      stepIndex = index;
-      stepStart = elapsed;
-      setSoundScene(DAY[index].sound);
-    }
-
-    function say(text, x, y, list = 'bubbles') {
-      const item = { id: bubbleId++, x, y, text };
-      if (list === 'bubbles') {
-        bubbles = [...bubbles, item];
-        setTimeout(() => (bubbles = bubbles.filter((other) => other.id !== item.id)), BUBBLE_MS);
-      } else {
-        snores = [...snores, item];
-        setTimeout(() => (snores = snores.filter((other) => other.id !== item.id)), SNORE_MS);
-      }
-    }
-
-    function toScreen(object, offset) {
-      const point = object.localToWorld(offset.clone()).project(camera);
-      return { x: ((point.x + 1) / 2) * window.innerWidth, y: ((1 - point.y) / 2) * window.innerHeight };
-    }
-
-    function onBoop(event) {
-      pointer.set((event.clientX / window.innerWidth) * 2 - 1, -(event.clientY / window.innerHeight) * 2 + 1);
-      if (!overPug()) return;
-      boop = 1;
-      playBoop();
-      const { boops } = DAY[stepIndex];
-      const said = boopCounts.get(boops) ?? 0;
-      boopCounts.set(boops, said + 1);
-      say(boops[said % boops.length], event.clientX, event.clientY);
-    }
-
-    let baseX = 0;
-    let baseY = 0;
 
     function resize() {
       const { innerWidth: width, innerHeight: height } = window;
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
-      const aspect = width / height;
-      const halfHeight = camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      camera.updateMatrixWorld();
 
-      // wide or landscape screens: Khai Tun sits to the right of the name
-      if (width > 900 || aspect > LANDSCAPE_ASPECT) {
-        baseX = Math.min(1.1 * aspect * 0.5, 1.7);
-        baseY = camera.position.y - 0.1;
-        pug.root.scale.setScalar(WIDE_SCALE * Math.max(0.65, Math.min(1, aspect / 1.4)));
-        return;
+      let floor, tall, left, right;
+      if (width > 900 || width / height > LANDSCAPE_ASPECT) {
+        // wide screens: he has the right-hand side of the page, away from the name
+        floor = height * 0.8;
+        tall = Math.min(height * 0.34, width * 0.2);
+        left = width * 0.5;
+        right = width * 0.94;
+      } else {
+        // portrait: the gap between the header and the name
+        const area = stage?.() ?? { top: height * 0.08, bottom: height * 0.5 };
+        floor = area.bottom - STAGE_PADDING;
+        tall = Math.min((area.bottom - area.top - STAGE_PADDING * 2) * 0.8, width * 0.42);
+        left = width * 0.08;
+        right = width * 0.92;
       }
 
-      // portrait: fit him into the free space between the header and the name below
-      const area = stage?.() ?? { top: height * 0.08, bottom: height * 0.5 };
-      const top = area.top + STAGE_PADDING;
-      const bottom = area.bottom - STAGE_PADDING;
-      const worldPerPixel = (2 * halfHeight) / height;
-      const fit = Math.min((bottom - top) / 2 / SHAPE_HALF_HEIGHT, (width / 2 - STAGE_PADDING) / SHAPE_HALF_WIDTH) * worldPerPixel;
-      baseX = 0;
-      baseY = camera.position.y + halfHeight - ((top + bottom) / 2) * worldPerPixel;
-      pug.root.scale.setScalar(Math.min(fit, WIDE_SCALE));
+      const ground = onPlane(width / 2, floor);
+      const top = onPlane(width / 2, floor - tall);
+      floorY = ground.y;
+      scale = (top.y - ground.y) / BODY_HEIGHT;
+      // keep his whole body (about one body length either side of his middle) inside the strip
+      const margin = scale * 1.0;
+      pug.setRange(onPlane(left, floor).x + margin, onPlane(right, floor).x - margin);
+
+      uniforms.uProjectionInverse.value.copy(camera.projectionMatrixInverse);
+      uniforms.uCameraWorld.value.copy(camera.matrixWorld);
+      uniforms.uCameraPosition.value.copy(camera.position);
+      uniforms.uPixelAngle.value = (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) / height;
+    }
+
+    // pointer, for looking and booping
+    const pointer = new THREE.Vector2();
+    const look = new THREE.Vector2();
+    let pointerSeen = false;
+    function onPointerMove(event) {
+      pointer.set((event.clientX / window.innerWidth) * 2 - 1, -(event.clientY / window.innerHeight) * 2 + 1);
+      pointerSeen = true;
+      canvas.style.cursor = overPug(event.clientX, event.clientY) ? 'pointer' : '';
+    }
+
+    let state = null;
+    const toWorld = (local) =>
+      local.clone().multiplyScalar(scale).applyAxisAngle(new THREE.Vector3(0, 1, 0), state?.yaw ?? 0).add(new THREE.Vector3(state?.x ?? 0, floorY, 0));
+
+    function toScreen(world) {
+      const point = world.clone().project(camera);
+      return { x: ((point.x + 1) / 2) * window.innerWidth, y: ((1 - point.y) / 2) * window.innerHeight };
+    }
+
+    function overPug(px, py) {
+      if (!state) return false;
+      const middle = toScreen(toWorld(new THREE.Vector3(state.body.x, state.body.y + 0.15, state.body.z + 0.15)));
+      const edge = toScreen(toWorld(new THREE.Vector3(state.body.x, state.body.y + 0.15, state.body.z + 0.15)).add(new THREE.Vector3(scale * 0.75, 0, 0)));
+      const radius = Math.abs(edge.x - middle.x);
+      return Math.hypot((px - middle.x) / radius, (py - middle.y) / (radius * 0.9)) < 1;
+    }
+
+    let bubbleId = 0;
+    const boopCounts = new Map();
+    function say(text, x, y, list) {
+      const item = { id: bubbleId++, x, y, text };
+      if (list === 'snores') {
+        snores = [...snores, item];
+        setTimeout(() => (snores = snores.filter((other) => other.id !== item.id)), SNORE_MS);
+      } else {
+        bubbles = [...bubbles, item];
+        setTimeout(() => (bubbles = bubbles.filter((other) => other.id !== item.id)), BUBBLE_MS);
+      }
+    }
+
+    function onBoop(event) {
+      if (!overPug(event.clientX, event.clientY)) return;
+      playBoop();
+      const boops = pug.boop();
+      const said = boopCounts.get(boops) ?? 0;
+      boopCounts.set(boops, said + 1);
+      say(boops[said % boops.length], event.clientX, event.clientY, 'bubbles');
     }
 
     const start = performance.now();
     let previous = 0;
-    let frame = 0;
+    let lastSnore = 0;
+    const yAxis = new THREE.Vector3(0, 1, 0);
+    const inverse = new THREE.Matrix4();
 
     function render() {
-      const elapsed = now();
-      const delta = Math.min(0.1, elapsed - previous);
-      previous = elapsed;
-      const still = reducedMotion.matches;
+      const now = (performance.now() - start) / 1000;
+      const delta = Math.min(0.05, now - previous);
+      previous = now;
 
-      // his day: awake for a while, then a nap; with reduced motion he just sits there awake
-      if (!still && elapsed - stepStart > DAY[stepIndex].seconds) goTo((stepIndex + 1) % DAY.length, elapsed);
-      const sleepTarget = !still && DAY[stepIndex].name === 'asleep' ? 1 : 0;
-      sleep += (sleepTarget - sleep) * Math.min(1, delta / (SETTLE_SECONDS / 4));
-      const awake = 1 - sleep;
-      // every part goes to its place for the pose first; the motion below is added on top
-      pug.setPose(THREE.MathUtils.smoothstep(sleep, 0, 1));
+      look.lerp(pointerSeen ? pointer : new THREE.Vector2(), 0.08);
+      state = pug.update(now, delta, scale, look);
 
-      // blinking, with the odd double blink
-      if (elapsed > blinkAt + BLINK_SECONDS) blinkAt = elapsed + (Math.random() < 0.2 ? 0.12 : 2.5 + Math.random() * 3);
-      const blinkPhase = (elapsed - blinkAt) / BLINK_SECONDS;
-      const blink = blinkPhase > 0 && blinkPhase < 1 ? 1 - Math.sin(blinkPhase * Math.PI) : 1;
-      const open = THREE.MathUtils.lerp(still ? 1 : blink, 0.08, sleep);
-      for (const eye of pug.eyes) eye.scale.y = Math.max(0.06, open);
+      uniforms.uRoot.value.set(state.x, floorY, 0);
+      uniforms.uScale.value = scale;
+      uniforms.uYaw.value = state.yaw;
+      uniforms.uBody.value.copy(state.body);
+      uniforms.uBodyInverse.value.setFromMatrix4(inverse.makeRotationFromQuaternion(state.bodyQuat.clone().invert()));
+      uniforms.uBodySize.value.copy(state.bodySize);
+      uniforms.uHead.value.copy(state.head);
+      uniforms.uHeadInverse.value.setFromMatrix4(inverse.makeRotationFromQuaternion(state.headQuat.clone().invert()));
+      state.joints.forEach((joint, index) => uniforms.uJoints.value[index].copy(joint));
+      state.paws.forEach((paw, index) => uniforms.uPaws.value[index].copy(paw));
+      uniforms.uOpen.value = state.open;
+      uniforms.uEars.value.set(...state.ears);
+      uniforms.uWag.value = state.wag;
+      uniforms.uPuff.value = state.puff;
+      uniforms.uTongue.value = state.tongue;
+      uniforms.uLight.value.copy(LIGHT).applyAxisAngle(yAxis, -state.yaw);
 
-      // breathing: quick and light awake, slow and deep asleep
-      const breathRate = THREE.MathUtils.lerp(BREATH_AWAKE, BREATH_ASLEEP, sleep);
-      const breath = still ? 0 : Math.sin(elapsed * breathRate * Math.PI * 0.5);
-      const depth = THREE.MathUtils.lerp(0.018, 0.045, sleep);
-      pug.torso.scale.multiply(new THREE.Vector3(1 + breath * depth * 0.6, 1 + breath * depth, 1 + breath * depth * 0.8));
-
-      // snoring: the muzzle puffs out on each breath out, and a little "z" drifts up
-      const puff = Math.max(0, -breath) * sleep;
-      pug.muzzle.scale.set(1.35 * (1 + puff * 0.12), 0.95, 0.72 * (1 + puff * 0.2));
-      if (!still && sleep > 0.9 && breath < -0.97 && elapsed - lastSnore > 2) {
-        lastSnore = elapsed;
-        const spot = toScreen(pug.head, new THREE.Vector3(-0.2, 0.5, 0.3));
+      // a little "z" floats up on each snore
+      if (state.asleep > 0.9 && state.breath < -0.97 && now - lastSnore > 2) {
+        lastSnore = now;
+        const spot = toScreen(toWorld(state.head.clone().add(new THREE.Vector3(0, 0.45, 0))));
         say('z', spot.x, spot.y, 'snores');
       }
-
-      // panting tongue while awake
-      const pant = still ? 0.5 : 0.5 + 0.5 * Math.sin(elapsed * 7);
-      pug.tongue.visible = awake > 0.05;
-      pug.tongue.scale.set(awake, 1.3 * awake * (0.85 + pant * 0.3), 0.45 * awake);
-      pug.tongue.position.y = -0.3 - pant * 0.025 * awake;
-
-      // now and then one ear flicks
-      if (!still && elapsed > flickAt) {
-        flickSide = Math.random() < 0.5 ? 0 : 1;
-        flickStart = elapsed;
-        flickAt = elapsed + 3 + Math.random() * 5;
-      }
-      const sinceFlick = elapsed - flickStart;
-      const twitch = sinceFlick < 0.6 ? Math.sin(sinceFlick * 28) * Math.exp(-sinceFlick * 7) * 0.5 * awake : 0;
-      pug.ears.forEach((ear, side) => {
-        const direction = side === 0 ? -1 : 1;
-        ear.rotation.z = ear.userData.rest + (side === flickSide ? twitch * direction : 0) + 0.15 * sleep * direction;
-      });
-
-      // tail wags while awake
-      pug.tail.rotation.z += still ? 0 : Math.sin(elapsed * 9) * 0.25 * awake;
-
-      // head: follows the cursor while awake, with a slow curious tilt
-      smoothPointer.lerp(pointerInside ? pointer : origin, 0.06);
-      const sway = still ? 0 : Math.sin(elapsed * 0.5) * 0.06;
-      pug.head.rotation.y += (smoothPointer.x * 0.55 - TURN * 0.4) * awake;
-      pug.head.rotation.x += -smoothPointer.y * 0.3 * awake;
-      pug.head.rotation.z += sway * awake;
-
-      // a boop squashes him for a moment
-      boop *= Math.pow(0.02, delta);
-      const squash = still ? 0 : Math.sin(boop * Math.PI) * boop * 0.12;
-
-      pug.root.position.set(baseX, baseY, 0);
-      pug.pug.scale.set(1 + squash * 0.6, 1 - squash, 1 + squash * 0.6);
-      pug.pug.rotation.y = TURN;
 
       renderer.render(scene, camera);
       frame = requestAnimationFrame(render);
     }
 
-    goTo(0, 0);
+    function onMotionChange() {
+      pug.setStill(reducedMotion.matches);
+    }
+
     resize();
     // measure again once the page around us has mounted, and when the web fonts change the text height
     requestAnimationFrame(resize);
@@ -236,13 +228,16 @@
     window.addEventListener('resize', resize);
     window.addEventListener('pointermove', onPointerMove);
     canvas.addEventListener('pointerdown', onBoop);
+    reducedMotion.addEventListener('change', onMotionChange);
 
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener('resize', resize);
       window.removeEventListener('pointermove', onPointerMove);
       canvas.removeEventListener('pointerdown', onBoop);
-      pug.dispose();
+      reducedMotion.removeEventListener('change', onMotionChange);
+      screen.geometry.dispose();
+      material.dispose();
       renderer.dispose();
     };
   });

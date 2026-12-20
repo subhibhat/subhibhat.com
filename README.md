@@ -2,12 +2,12 @@
 
 Personal portfolio of Subhibhat (Oat) Srikam, a Go, Next.js and TypeScript developer from Sisaket, Thailand.
 
-It is a single page with one character: **Khai Tun**, a small, rounded 3D pug built from Three.js shapes. He sits, breathes, blinks, pants and follows the cursor, then naps and snores for a while, and makes sounds that are synthesised in the browser.
+It is a single page with one character: **Khai Tun**, a small 3D cartoon pug who lives on the page. He wanders about, sits, sniffs the floor and naps, choosing what to do by himself, watches the cursor, and makes sounds that are synthesised in the browser.
 
 ## Features
 
-- **3D pug**: soft rounded shapes with a few gentle tones of light and a thin dark outline, built in code with no model file (`src/lib/pug3d/model.js`), animated in `src/lib/PugScene.svelte`. Click him and he boops. The earlier particle version is still in `src/lib/MorphScene.svelte` and `src/lib/shapes/`, including the weather and special-day poses, which the new pug doesn't have yet.
-- **Daily loop**: awake for a while, then a nap with snoring, then awake again (`DAY` in `src/lib/PugScene.svelte`).
+- **Cartoon pug**: one smooth, continuous body drawn by ray marching a signed distance field in a shader (`src/lib/pug/shader.js`), so there is no model file and no seams between parts. His poses, walking and moods live in `src/lib/pug/rig.js`, and `src/lib/PugScene.svelte` puts him on the page. Click him and he says something. The earlier particle version is still in `src/lib/MorphScene.svelte` and `src/lib/shapes/`, including the weather and special-day poses, which the new pug doesn't have yet.
+- **His own mind**: he picks what to do next (walk, sit, sniff, stand, nap) with weights in `ACTIONS` in `src/lib/pug/rig.js`, and wanders only in his own patch of the page, away from the name.
 - **Live weather**: current conditions come from [Open-Meteo](https://open-meteo.com/), which needs no API key (`src/lib/weather.js`). Everyone sees Sisaket's weather, Oat's home. The header shows it. (The earlier particle pug also changed pose with the sky.)
 - **Your own weather (opt-in)**: if a visitor allows it, the header shows their own place and weather instead (`src/lib/visitorLocation.js`). The position is rounded to about 1 km and is never stored. In Thailand the province is named in the browser with no extra request. Elsewhere the city is named by [BigDataCloud](https://www.bigdatacloud.com/)'s client-side reverse geocoder.
 - **Privacy consent**: nothing optional runs until the visitor says yes (`src/lib/consent.js`, `CookieConsent.svelte`). There are two categories, "remember my settings" (theme and sound saved in `localStorage`) and "weather where you are". Without a choice the switches still work but are forgotten on reload. The choice is kept for a year, then asked again.
@@ -58,8 +58,9 @@ src/
   App.svelte               layout: header, hero, footer
   app.css                  global styles and theme tokens
   lib/
-    PugScene.svelte        Khai Tun as a 3D pug: animation, naps, boops
-    pug3d/model.js         the pug's shapes, colours and outline
+    PugScene.svelte        puts Khai Tun on the page: layout, camera, boops
+    pug/rig.js             his poses, walking and what he decides to do
+    pug/shader.js          draws him as one smooth cartoon body
     MorphScene.svelte      the earlier particle version (not used)
     SphereScene.svelte     the original sphere-only scene (kept as an alternative)
     Weather.svelte         header weather readout and place name
