@@ -4,7 +4,7 @@
   import { buildPug } from './pug3d/model.js';
   import { playBoop, setSoundScene } from './sound/index.js';
 
-  // Khai Tun as a low-poly 3D pug. He sits, breathes, blinks, flicks his ears and pants,
+  // Khai Tun as a soft, rounded 3D pug. He sits, breathes, blinks, flicks his ears and pants,
   // follows the cursor with his head, then dozes off and snores for a while before waking again.
   // `stage()` returns { top, bottom } in pixels: the free space he should fit into on portrait screens
   let { stage = null } = $props();

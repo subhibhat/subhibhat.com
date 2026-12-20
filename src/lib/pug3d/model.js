@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-// Khai Tun as a small low-poly figure: faceted shapes, three flat tones of light and a dark outline.
+// Khai Tun as a small, soft toy-like figure: rounded shapes, a few gentle tones of light and a thin outline.
 // Everything is built here from three.js primitives, so there is no model file to load.
 
 export const PUG_COLORS = {
@@ -12,20 +12,13 @@ export const PUG_COLORS = {
   tongue: '#e07a7f',
 };
 
-// three bands of light instead of a smooth falloff
+// a few gentle bands of light instead of a smooth falloff
 function toonRamp() {
-  const ramp = new THREE.DataTexture(new Uint8Array([110, 185, 255]), 3, 1, THREE.RedFormat);
+  const ramp = new THREE.DataTexture(new Uint8Array([150, 195, 230, 255]), 4, 1, THREE.RedFormat);
   ramp.minFilter = THREE.NearestFilter;
   ramp.magFilter = THREE.NearestFilter;
   ramp.needsUpdate = true;
   return ramp;
-}
-
-// one normal per face, which is what makes the shapes read as faceted
-function faceted(geometry) {
-  const flat = geometry.index ? geometry.toNonIndexed() : geometry;
-  flat.computeVertexNormals();
-  return flat;
 }
 
 export function buildPug() {
@@ -45,8 +38,8 @@ export function buildPug() {
   // the meshes a click can land on
   const hitMeshes = [];
 
-  function part(geometry, material, { position = [0, 0, 0], scale = [1, 1, 1], rotation = [0, 0, 0], outline = 0.06, hit = true } = {}) {
-    const mesh = new THREE.Mesh(faceted(geometry), material);
+  function part(geometry, material, { position = [0, 0, 0], scale = [1, 1, 1], rotation = [0, 0, 0], outline = 0.04, hit = true } = {}) {
+    const mesh = new THREE.Mesh(geometry, material);
     mesh.position.set(...position);
     mesh.scale.set(...scale);
     mesh.rotation.set(...rotation);
@@ -60,7 +53,8 @@ export function buildPug() {
     return mesh;
   }
 
-  const blob = (radius, detail = 1) => new THREE.IcosahedronGeometry(radius, detail);
+  // detail 3 reads as round; small parts get away with less
+  const blob = (radius, detail = 3) => new THREE.IcosahedronGeometry(radius, detail);
 
   const pug = new THREE.Group();
 
@@ -74,15 +68,15 @@ export function buildPug() {
   // haunches and front legs
   for (const side of [-1, 1]) {
     pug.add(part(blob(0.3), materials.fur, { position: [side * 0.42, -0.86, 0.02], scale: [1, 0.8, 1.25] }));
-    pug.add(part(new THREE.CylinderGeometry(0.11, 0.13, 0.56, 6), materials.fur, { position: [side * 0.2, -0.74, 0.34] }));
-    pug.add(part(blob(0.13, 0), materials.fur, { position: [side * 0.2, -1.02, 0.4], scale: [1.05, 0.6, 1.25] }));
+    pug.add(part(new THREE.CylinderGeometry(0.11, 0.13, 0.56, 16), materials.fur, { position: [side * 0.2, -0.74, 0.34] }));
+    pug.add(part(blob(0.13, 2), materials.fur, { position: [side * 0.2, -1.02, 0.4], scale: [1.05, 0.6, 1.25] }));
   }
 
   // the curly tail sits on his back
   const tail = new THREE.Group();
   tail.position.set(0, -0.08, -0.68);
   pug.add(tail);
-  tail.add(part(new THREE.TorusGeometry(0.11, 0.055, 4, 8, Math.PI * 1.6), materials.fur, { rotation: [0, Math.PI / 2, 0.4] }));
+  tail.add(part(new THREE.TorusGeometry(0.11, 0.055, 10, 20, Math.PI * 1.6), materials.fur, { rotation: [0, Math.PI / 2, 0.4] }));
 
   // head turns on the neck
   const head = new THREE.Group();
@@ -93,11 +87,11 @@ export function buildPug() {
   // the black mask around the muzzle, a wrinkle and the nose
   const muzzle = part(blob(0.28), materials.mask, { position: [0, -0.14, 0.43], scale: [1.25, 0.85, 0.6], outline: 0.03 });
   head.add(muzzle);
-  head.add(part(new THREE.TorusGeometry(0.12, 0.02, 3, 7, Math.PI), materials.mask, { position: [0, 0.17, 0.45], rotation: [-0.25, 0, 0], outline: 0 }));
-  head.add(part(blob(0.065, 0), materials.eye, { position: [0, -0.05, 0.6], scale: [1.5, 0.9, 0.8], outline: 0 }));
+  head.add(part(new THREE.TorusGeometry(0.12, 0.02, 8, 16, Math.PI), materials.mask, { position: [0, 0.17, 0.45], rotation: [-0.25, 0, 0], outline: 0 }));
+  head.add(part(blob(0.065, 2), materials.eye, { position: [0, -0.05, 0.6], scale: [1.5, 0.9, 0.8], outline: 0 }));
 
   // tongue, out while he's awake
-  const tongue = part(blob(0.08, 0), materials.tongue, { position: [0, -0.36, 0.5], scale: [0.95, 1.3, 0.45], outline: 0.08 });
+  const tongue = part(blob(0.08, 2), materials.tongue, { position: [0, -0.36, 0.5], scale: [0.95, 1.3, 0.45], outline: 0.08 });
   head.add(tongue);
 
   // big round eyes, each with a spot of light
@@ -106,7 +100,7 @@ export function buildPug() {
     const eye = new THREE.Group();
     eye.position.set(side * 0.21, 0.04, 0.43);
     eye.add(part(blob(0.1), materials.eye, { scale: [1, 1, 0.8], outline: 0 }));
-    eye.add(part(blob(0.024, 0), materials.shine, { position: [side * -0.03 + 0.02, 0.035, 0.075], outline: 0, hit: false }));
+    eye.add(part(blob(0.024, 1), materials.shine, { position: [side * -0.03 + 0.02, 0.035, 0.075], outline: 0, hit: false }));
     head.add(eye);
     eyes.push(eye);
   }
@@ -118,14 +112,14 @@ export function buildPug() {
     hinge.position.set(side * 0.46, 0.36, 0.0);
     hinge.rotation.set(-0.25, 0, side * 0.8);
     hinge.userData.rest = hinge.rotation.z;
-    const ear = part(new THREE.ConeGeometry(0.17, 0.3, 3), materials.mask, { position: [0, -0.13, 0], scale: [1, 1, 0.35], rotation: [0, 0, Math.PI], outline: 0.04 });
+    const ear = part(blob(0.15, 2), materials.mask, { position: [0, -0.13, 0], scale: [0.95, 1.15, 0.3], outline: 0.05 });
     hinge.add(ear);
     head.add(hinge);
     ears.push(hinge);
   }
 
   // a soft shadow on the floor
-  const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.75, 20), materials.shadow);
+  const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.75, 40), materials.shadow);
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.set(0, -1.1, 0.05);
   shadow.scale.set(1.1, 0.7, 1);

@@ -2,11 +2,11 @@
 
 Personal portfolio of Subhibhat (Oat) Srikam, a Go, Next.js and TypeScript developer from Sisaket, Thailand.
 
-It is a single page with one character: **Khai Tun**, a small low-poly 3D pug built from Three.js shapes. He sits, breathes, blinks, pants and follows the cursor, then naps and snores for a while, and makes sounds that are synthesised in the browser.
+It is a single page with one character: **Khai Tun**, a small, rounded 3D pug built from Three.js shapes. He sits, breathes, blinks, pants and follows the cursor, then naps and snores for a while, and makes sounds that are synthesised in the browser.
 
 ## Features
 
-- **Low-poly pug**: faceted shapes with three flat tones of light and a dark outline, built in code with no model file (`src/lib/pug3d/model.js`), animated in `src/lib/PugScene.svelte`. Click him and he boops. The earlier particle version is still in `src/lib/MorphScene.svelte` and `src/lib/shapes/`, including the weather and special-day poses, which the new pug doesn't have yet.
+- **3D pug**: soft rounded shapes with a few gentle tones of light and a thin dark outline, built in code with no model file (`src/lib/pug3d/model.js`), animated in `src/lib/PugScene.svelte`. Click him and he boops. The earlier particle version is still in `src/lib/MorphScene.svelte` and `src/lib/shapes/`, including the weather and special-day poses, which the new pug doesn't have yet.
 - **Daily loop**: awake for a while, then a nap with snoring, then awake again (`DAY` in `src/lib/PugScene.svelte`).
 - **Live weather**: current conditions come from [Open-Meteo](https://open-meteo.com/), which needs no API key (`src/lib/weather.js`). Everyone sees Sisaket's weather, Oat's home. The header shows it. (The earlier particle pug also changed pose with the sky.)
 - **Your own weather (opt-in)**: if a visitor allows it, the header shows their own place and weather instead (`src/lib/visitorLocation.js`). The position is rounded to about 1 km and is never stored. In Thailand the province is named in the browser with no extra request. Elsewhere the city is named by [BigDataCloud](https://www.bigdatacloud.com/)'s client-side reverse geocoder.
@@ -58,7 +58,7 @@ src/
   App.svelte               layout: header, hero, footer
   app.css                  global styles and theme tokens
   lib/
-    PugScene.svelte        Khai Tun as a low-poly 3D pug: animation, naps, boops
+    PugScene.svelte        Khai Tun as a 3D pug: animation, naps, boops
     pug3d/model.js         the pug's shapes, colours and outline
     MorphScene.svelte      the earlier particle version (not used)
     SphereScene.svelte     the original sphere-only scene (kept as an alternative)
