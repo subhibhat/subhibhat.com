@@ -44,6 +44,8 @@ export const fragmentShader = /* glsl */ `
   uniform vec3 uBelly;
   uniform vec3 uMask;
   uniform vec3 uEye;
+  uniform vec3 uIris;
+  uniform vec3 uSclera;
   uniform vec3 uTongueColor;
   uniform vec3 uInk;
 
@@ -79,40 +81,44 @@ export const fragmentShader = /* glsl */ `
     // body: a round barrel with a full chest
     vec3 bp = uBodyInverse * (p - uBody);
     float fur = sdEllipsoid(bp, uBodySize);
-    fur = smin(fur, sdEllipsoid(bp - vec3(0.0, -0.04, uBodySize.z * 0.5), vec3(0.37, 0.35, 0.3)), 0.16);
+    fur = smin(fur, sdEllipsoid(bp - vec3(0.0, -0.04, uBodySize.z * 0.5), vec3(0.37, 0.35, 0.3)), 0.12);
 
-    // legs and paws, melted into the body
+    // legs and paws: joined to the body with only a small soft crease, so they stay legs as they move
     for (int i = 0; i < 4; i++) {
-      fur = smin(fur, sdLimb(p, uJoints[i], uPaws[i], 0.13, 0.105), 0.12);
-      fur = smin(fur, sdEllipsoid(p - uPaws[i] - vec3(0.0, -0.01, 0.035), vec3(0.11, 0.075, 0.14)), 0.06);
+      float leg = sdLimb(p, uJoints[i], uPaws[i], 0.14, 0.12);
+      leg = smin(leg, sdEllipsoid(p - uPaws[i] - vec3(0.0, -0.01, 0.035), vec3(0.125, 0.08, 0.15)), 0.03);
+      fur = smin(fur, leg, 0.05);
     }
 
     // tail: a tight curl sitting on his back
     vec3 tp = bp - vec3(uWag * 0.05, uBodySize.y * 0.78, -uBodySize.z * 0.72);
     tp.xz = rot(uWag * 0.25) * tp.xz;
-    fur = smin(fur, sdTorus(tp, vec2(0.075, 0.072)), 0.07);
+    fur = smin(fur, sdTorus(tp, vec2(0.075, 0.072)), 0.04);
 
-    // head: big and round, with chubby cheeks, melted into the chest
+    // head: big and round like a toy, with chubby cheeks, melted into the chest
     vec3 hp = uHeadInverse * (p - uHead);
-    float head = sdEllipsoid(hp, vec3(0.42, 0.37, 0.37));
-    head = smin(head, sdEllipsoid(hp - vec3(0.0, -0.12, 0.12), vec3(0.4, 0.26, 0.3)), 0.1);
-    fur = smin(fur, head, 0.2);
+    float head = sdEllipsoid(hp, vec3(0.5, 0.45, 0.44));
+    head = smin(head, sdEllipsoid(hp - vec3(0.0, -0.14, 0.14), vec3(0.47, 0.3, 0.33)), 0.1);
+    fur = smin(fur, head, 0.07);
 
-    // muzzle and ears are the black mask
-    float muzzle = sdEllipsoid(hp - vec3(0.0, -0.11, 0.33), vec3(0.23 * (1.0 + uPuff * 0.08), 0.16, 0.13 * (1.0 + uPuff * 0.15)));
-    vec3 ep = vec3(abs(hp.x), hp.y, hp.z) - vec3(0.29, 0.26, 0.04);
+    // the black mask: a puffy two-part muzzle and chin, and the folded ears
+    vec3 mq = vec3(abs(hp.x), hp.y, hp.z);
+    float puff = 1.0 + uPuff * 0.1;
+    float muzzle = sdEllipsoid(mq - vec3(0.09, -0.14, 0.37), vec3(0.15, 0.13, 0.11) * puff);
+    muzzle = smin(muzzle, sdEllipsoid(hp - vec3(0.0, -0.25, 0.36), vec3(0.15, 0.08, 0.09)), 0.05);
+    vec3 ep = mq - vec3(0.34, 0.3, 0.0);
     float flick = hp.x > 0.0 ? uEars.x : uEars.y;
-    ep.xy = rot(1.05 + flick) * ep.xy;
-    ep.yz = rot(-0.7) * ep.yz;
-    ep.y += 0.07;
-    float ears = sdEllipsoid(ep, vec3(0.095, 0.11, 0.035));
+    ep.xy = rot(1.15 + flick) * ep.xy;
+    ep.yz = rot(-0.6) * ep.yz;
+    ep.y += 0.09;
+    float ears = sdEllipsoid(ep, vec3(0.13, 0.16, 0.04));
     float mask = min(muzzle, ears);
 
-    float nose = sdEllipsoid(hp - vec3(0.0, -0.04, 0.455), vec3(0.075, 0.05, 0.045));
-    vec3 eq = vec3(abs(hp.x), hp.y, hp.z) - vec3(0.17, 0.05, 0.295);
-    float eyes = sdEllipsoid(eq, vec3(0.082, 0.082 * max(uOpen, 0.08), 0.07));
+    float nose = sdEllipsoid(hp - vec3(0.0, -0.035, 0.47), vec3(0.1, 0.06, 0.05));
+    vec3 eq = mq - vec3(0.19, 0.05, 0.37);
+    float eyes = sdEllipsoid(eq, vec3(0.105, 0.105 * max(uOpen, 0.08), 0.08));
     float tongue = uTongue > 0.02
-      ? sdEllipsoid(hp - vec3(0.0, -0.26 - 0.03 * uTongue, 0.39), vec3(0.055, 0.07, 0.03) * uTongue)
+      ? sdEllipsoid(hp - vec3(0.0, -0.28 - 0.03 * uTongue, 0.44), vec3(0.065, 0.08, 0.03) * uTongue)
       : 1e3;
 
     float d = smin(fur, mask, 0.035);
@@ -147,29 +153,65 @@ export const fragmentShader = /* glsl */ `
   vec3 furColor(vec3 p) {
     vec3 bp = uBodyInverse * (p - uBody);
     float onBody = smoothstep(0.06, 0.0, sdEllipsoid(bp, uBodySize));
-    vec3 color = mix(uFur, uBelly, smoothstep(-0.2, -0.38, bp.y) * smoothstep(-0.3, 0.1, bp.z) * 0.7 * onBody);
+    // a warmer, slightly deeper tone along the top, a pale pink belly
+    vec3 color = mix(uFur, uFur * vec3(0.97, 0.88, 0.74), smoothstep(0.55, 1.3, p.y) * 0.6);
+    color = mix(color, uBelly, smoothstep(-0.2, -0.38, bp.y) * smoothstep(-0.3, 0.1, bp.z) * 0.7 * onBody);
+
+    // little toe lines on the front of each paw
+    for (int i = 0; i < 4; i++) {
+      vec3 q = p - uPaws[i];
+      float toes = smoothstep(0.012, 0.004, abs(abs(q.x) - 0.042)) * step(0.06, q.z) * step(q.y, 0.05) * step(length(q), 0.2);
+      color = mix(color, uMask, toes * 0.7);
+    }
 
     vec3 hp = uHeadInverse * (p - uHead);
     if (hp.z > 0.05) {
-      vec3 eq = vec3(abs(hp.x), hp.y, hp.z) - vec3(0.17, 0.05, 0.295);
-      // the black mask spreads from the muzzle over the cheeks, with a soft edge
-      float muzzle = length((hp.xy - vec2(0.0, -0.1)) / vec2(0.27, 0.2));
-      color = mix(color, uMask, smoothstep(1.02, 0.94, muzzle) * smoothstep(0.18, 0.26, hp.z));
-      float eyePatch = smoothstep(0.13, 0.1, length(eq.xy * vec2(1.0, 1.2)));
-      color = mix(color, uMask, eyePatch * 0.4);
+      vec3 eq = vec3(abs(hp.x), hp.y, hp.z) - vec3(0.19, 0.05, 0.37);
 
-      // a soft fold over the nose
-      float fold = abs(length(vec2(hp.x * 1.3, hp.y + 0.02)) - 0.13);
-      float folds = smoothstep(0.02, 0.008, fold) * smoothstep(0.08, 0.11, hp.y) * smoothstep(0.1, 0.06, abs(hp.x));
-      color = mix(color, mix(uFur, uMask, 0.4), folds);
+      // the mask spreads from the muzzle onto the face, and darkens round the eyes
+      float muzzle = length((hp.xy - vec2(0.0, -0.15)) / vec2(0.3, 0.2));
+      color = mix(color, uMask, smoothstep(1.02, 0.92, muzzle) * smoothstep(0.2, 0.28, hp.z));
+      float eyePatch = smoothstep(0.17, 0.13, length(eq.xy * vec2(1.0, 1.1)));
+      color = mix(color, uMask, eyePatch * 0.6);
+
+      // pink cheeks
+      float blush = smoothstep(0.1, 0.0, length(vec2(abs(hp.x) - 0.31, hp.y + 0.1)));
+      color = mix(color, uTongueColor, blush * 0.35);
+
+      // soft folds over the brow
+      float brow = length(vec2(hp.x * 0.9, hp.y - 0.02));
+      float folds = smoothstep(0.02, 0.006, abs(brow - 0.2)) + smoothstep(0.02, 0.006, abs(brow - 0.28));
+      folds *= smoothstep(0.1, 0.16, hp.y) * smoothstep(0.2, 0.12, abs(hp.x));
+      color = mix(color, mix(uFur, uMask, 0.35), clamp(folds, 0.0, 1.0));
 
       // shut eyes are a soft curved line
       if (uOpen < 0.3) {
-        float lid = abs(length(eq.xy - vec2(0.0, 0.06)) - 0.085);
-        color = mix(color, uInk, smoothstep(0.014, 0.006, lid) * step(eq.y, 0.0) * (1.0 - uOpen / 0.3));
+        float lid = abs(length(eq.xy - vec2(0.0, 0.07)) - 0.1);
+        color = mix(color, uInk, smoothstep(0.016, 0.007, lid) * step(eq.y, 0.0) * (1.0 - uOpen / 0.3));
       }
     }
     return color;
+  }
+
+  // a soft dark nose with two nostrils
+  vec3 noseColor(vec3 p) {
+    vec3 hp = uHeadInverse * (p - uHead);
+    float nostrils = smoothstep(0.024, 0.014, length(vec2(abs(hp.x) - 0.042, (hp.y + 0.045) * 1.4)));
+    return mix(uMask * 1.15, uEye * 0.6, nostrils);
+  }
+
+  // big glossy cartoon eyes: a rim of white, a warm brown iris, a dark pupil and a sparkle
+  vec3 eyeColor(vec3 p) {
+    vec3 hp = uHeadInverse * (p - uHead);
+    vec2 e = (hp.xy - vec2(sign(hp.x) * 0.19, 0.05)) / 0.105;
+    // they look a touch towards the middle, which reads as friendly
+    e.x += sign(hp.x) * 0.12;
+    float r = length(e);
+    vec3 color = mix(uEye, uIris, smoothstep(0.5, 0.56, r));
+    color = mix(color, uSclera, smoothstep(0.8, 0.86, r));
+    float sparkle = smoothstep(0.2, 0.12, length(e - vec2(-0.22, 0.28)));
+    sparkle += smoothstep(0.09, 0.05, length(e - vec2(0.2, -0.2)));
+    return mix(color, vec3(1.0), clamp(sparkle, 0.0, 1.0));
   }
 
   mat3 yawMatrix(float a) {
@@ -193,11 +235,11 @@ export const fragmentShader = /* glsl */ `
     if (rd.y < 0.0) {
       vec3 floorHit = ro + rd * (-ro.y / rd.y);
       vec2 offset = (floorHit.xz - vec2(uBody.x, uBody.z)) / vec2(uBodySize.x + 0.12, uBodySize.z + 0.3);
-      result = vec4(uInk, 0.16 * (1.0 - smoothstep(0.55, 1.0, length(offset))));
+      result = vec4(uInk, 0.24 * (1.0 - smoothstep(0.35, 1.0, length(offset))));
     }
 
     // only march where he could be
-    vec3 center = vec3(0.0, 0.62, 0.15);
+    vec3 center = vec3(0.0, 0.7, 0.1);
     float radius = 1.3;
     vec3 oc = ro - center;
     float b = dot(oc, rd);
@@ -228,21 +270,24 @@ export const fragmentShader = /* glsl */ `
 
         vec3 base = material < 0.5 ? furColor(p)
           : material < 1.5 ? uMask
-          : material < 2.5 ? uEye
-          : material < 3.5 ? uEye * 1.4
+          : material < 2.5 ? eyeColor(p)
+          : material < 3.5 ? noseColor(p)
           : uTongueColor;
 
-        // two soft tones of light, a little warm bounce from below and a rim
-        float light = mix(0.7, 1.0, smoothstep(-0.05, 0.2, ndl));
+        // soft clay light: two gentle tones, a warm bounce, a sheen and a rim
+        float light = mix(0.6, 1.02, smoothstep(-0.15, 0.35, ndl));
         float ao = clamp(mapOnly(p + n * 0.08) / 0.08, 0.0, 1.0);
-        vec3 color = base * light * mix(0.82, 1.0, ao);
-        color += base * 0.08 * clamp(-n.y, 0.0, 1.0);
-        color += vec3(1.0, 0.96, 0.9) * pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.12 * (material < 0.5 ? 1.0 : 0.5);
+        vec3 color = base * light * mix(0.72, 1.0, ao);
+        color *= mix(0.8, 1.0, smoothstep(0.0, 0.18, p.y));
+        color += base * 0.1 * clamp(-n.y, 0.0, 1.0);
+        float sheen = pow(max(dot(reflect(-l, n), v), 0.0), 18.0);
+        color += vec3(1.0, 0.98, 0.94) * sheen * (material < 0.5 ? 0.1 : 0.16);
+        color += vec3(1.0, 0.95, 0.88) * pow(1.0 - max(dot(n, v), 0.0), 2.5) * 0.2 * (material < 0.5 ? 1.0 : 0.6);
 
         // shiny eyes and nose
         if (material > 1.5 && material < 3.5) {
           float shine = pow(max(dot(reflect(-l, n), v), 0.0), material < 2.5 ? 60.0 : 25.0);
-          color += vec3(1.0) * shine * (material < 2.5 ? 0.9 : 0.35);
+          color += vec3(1.0) * shine * (material < 2.5 ? 0.5 : 0.35);
         }
         result = vec4(color, 1.0);
       } else {

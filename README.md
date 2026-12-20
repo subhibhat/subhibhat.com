@@ -14,7 +14,7 @@ It is a single page with one character: **Khai Tun**, a small 3D cartoon pug who
 - **Special days** (earlier particle version only, for now): Khai Tun dresses up on year end (24–31 Dec), new year (1–3 Jan), Songkran (13–15 Apr), Halloween (31 Oct) and his birthday (4 Nov). Dates are checked in Thai time (`src/lib/occasions.js`).
 - **Generated sound**: music, ambience and effects are made with the Web Audio API and there are no audio files (`src/lib/sound/`). Sound is off until the visitor switches it on. If they allowed saving settings, it comes back on their first click, tap or key press on later visits, as browsers require.
 - **Theme**: light and dark, following the system setting until you pick one. A saved choice (if settings are allowed) is applied before first paint to avoid a flash.
-- **Header and footer**: the weather, sound and theme switches, and plain text links.
+- **Header details**: a live clock in `Asia/Bangkok` time, a typed name animation and social links.
 
 ## Tech stack
 
@@ -66,14 +66,14 @@ src/
     Weather.svelte         header weather readout and place name
     CookieConsent.svelte   privacy consent banner
     WeatherTestPanel.svelte  dev-only preview controls
-    SoundToggle.svelte, ThemeToggle.svelte
+    SoundToggle.svelte, ThemeToggle.svelte, TypedName.svelte
     occasions.js           special days and their dates
     weather.js             Open-Meteo client and condition mapping
     consent.js             privacy choices and what they gate
     visitorLocation.js     opt-in visitor location lookup
     provinces.js           nearest Thai province from coordinates
     weatherIcons.js        weather icons
-    socials.js             social links
+    socials.js             social links and icon paths
     works.js, Works.svelte things Oat has made, one line under the name
     shapes/                particle layouts for the earlier version
     sound/                 Web Audio engine, music, ambience and cues
@@ -86,7 +86,7 @@ The site is hosted on Vercel, which is connected to this repository in Vercel's 
 
 ## Notes
 
-- To change the links, edit `src/lib/socials.js`. To change the works under the name, edit `src/lib/works.js`; the line only drifts sideways when it's wider than the screen.
+- To change the links, edit `src/lib/socials.js`. Icon paths use a 24×24 viewBox, and `filled: true` marks solid glyphs rather than outlines. To change the works under the name, edit `src/lib/works.js`; the line only drifts sideways when it's wider than the screen.
 - To add a special day, add an entry to `OCCASIONS` in `src/lib/occasions.js` and a matching pose in `src/lib/shapes/occasionPoses.js`.
 - To change the default weather location, edit `FALLBACK_LOCATION` in `src/lib/weather.js`.
 - If you change what a consent category does, bump `VERSION` in `src/lib/consent.js` so everyone is asked again.

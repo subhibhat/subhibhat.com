@@ -50,10 +50,12 @@
 <style>
   .works {
     display: flex;
-    margin-top: 20px;
+    margin-top: 28px;
     overflow: hidden;
     pointer-events: auto;
-    font-size: clamp(15px, 1.3vw, 17px);
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.02em;
     color: var(--muted);
   }
 
@@ -81,10 +83,10 @@
 
   a {
     color: var(--fg);
-    text-decoration: underline;
-    text-decoration-color: var(--line);
-    text-decoration-thickness: 1px;
-    text-underline-offset: 4px;
+    text-decoration: underline dotted;
+    text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+    text-underline-offset: 3px;
+    transition: color 0.3s;
   }
 
   a:hover {
@@ -92,9 +94,8 @@
   }
 
   a:focus-visible {
-    outline: 2px solid var(--fg);
+    outline: 1px solid var(--fg);
     outline-offset: 3px;
-    border-radius: 2px;
   }
 
   @keyframes drift {

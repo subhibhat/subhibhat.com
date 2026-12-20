@@ -1,20 +1,18 @@
-/* Colours come from Khai Tun's world: dark is his black mask, light is the concrete floor he naps on */
 :root {
-  --bg: #26201d;
-  --fg: #efdec6;
-  --muted: #a8957f;
-  --line: rgba(239, 222, 198, 0.18);
-  --sans: 'IBM Plex Sans Thai Looped', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  /* one typeface for everything; older components still ask for --mono */
-  --mono: var(--sans);
+  --bg: #0b0b0c;
+  --fg: #f2f2f0;
+  --muted: #8a8a88;
+  --line: rgba(242, 242, 240, 0.12);
+  --sans: 'Inter', 'Noto Sans Thai', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'JetBrains Mono', 'Noto Sans Thai', ui-monospace, Consolas, monospace;
   color-scheme: dark;
 }
 
 :root[data-theme='light'] {
-  --bg: #cdc6bb;
-  --fg: #2b2522;
-  --muted: #5f564d;
-  --line: rgba(43, 37, 34, 0.22);
+  --bg: #f4f3ef;
+  --fg: #111112;
+  --muted: #6b6b68;
+  --line: rgba(17, 17, 18, 0.12);
   color-scheme: light;
 }
 
@@ -47,7 +45,7 @@ body {
   background: var(--bg);
   color: var(--fg);
   font-family: var(--sans);
-  font-weight: 400;
+  font-weight: 300;
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
 }

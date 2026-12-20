@@ -19,13 +19,15 @@
   const STAGE_PADDING = 16;
   const LANDSCAPE_ASPECT = 1.2;
   // his height standing, in his own units, used to size him on screen
-  const BODY_HEIGHT = 1.4;
+  const BODY_HEIGHT = 1.5;
 
   const COLORS = {
-    uFur: '#efe0c6',
+    uFur: '#f1dfc0',
     uBelly: '#f3d8cf',
-    uMask: '#3a3330',
+    uMask: '#2c2624',
     uEye: '#14100e',
+    uIris: '#5b3522',
+    uSclera: '#f6f1ea',
     uTongueColor: '#e27d84',
     uInk: '#2f2a28',
   };

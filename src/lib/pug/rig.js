@@ -7,58 +7,58 @@ import * as THREE from 'three';
 // Where things are in each pose. Paws are listed front-left, front-right, hind-left, hind-right.
 export const POSES = {
   stand: {
-    body: [0, 0.62, 0],
+    body: [0, 0.56, 0],
     bodyTilt: [0, 0, 0],
-    bodySize: [0.45, 0.42, 0.54],
-    head: [0, 1.0, 0.5],
+    bodySize: [0.43, 0.4, 0.5],
+    head: [0, 1.02, 0.42],
     headTilt: [0, 0, 0],
     paws: [
-      [0.2, 0.08, 0.36],
-      [-0.2, 0.08, 0.36],
-      [0.22, 0.08, -0.32],
-      [-0.22, 0.08, -0.32],
+      [0.2, 0.09, 0.32],
+      [-0.2, 0.09, 0.32],
+      [0.21, 0.09, -0.3],
+      [-0.21, 0.09, -0.3],
     ],
     tongue: 1,
   },
   sit: {
-    body: [0, 0.46, -0.12],
+    body: [0, 0.43, -0.1],
     bodyTilt: [-0.75, 0, 0],
-    bodySize: [0.47, 0.43, 0.6],
-    head: [0, 1.2, 0.26],
+    bodySize: [0.45, 0.41, 0.52],
+    head: [0, 1.17, 0.2],
     headTilt: [0.05, 0, 0],
     paws: [
-      [0.18, 0.08, 0.34],
-      [-0.18, 0.08, 0.34],
-      [0.5, 0.07, 0.16],
-      [-0.5, 0.07, 0.16],
+      [0.18, 0.09, 0.3],
+      [-0.18, 0.09, 0.3],
+      [0.46, 0.08, 0.12],
+      [-0.46, 0.08, 0.12],
     ],
     tongue: 1,
   },
   sniff: {
-    body: [0, 0.6, 0],
+    body: [0, 0.55, 0],
     bodyTilt: [0.14, 0, 0],
-    bodySize: [0.45, 0.42, 0.54],
-    head: [0, 0.6, 0.68],
+    bodySize: [0.43, 0.4, 0.5],
+    head: [0, 0.64, 0.6],
     headTilt: [0.75, 0, 0],
     paws: [
-      [0.2, 0.08, 0.38],
-      [-0.2, 0.08, 0.38],
-      [0.22, 0.08, -0.32],
-      [-0.22, 0.08, -0.32],
+      [0.2, 0.09, 0.34],
+      [-0.2, 0.09, 0.34],
+      [0.21, 0.09, -0.3],
+      [-0.21, 0.09, -0.3],
     ],
     tongue: 0,
   },
   lie: {
-    body: [0, 0.32, -0.08],
+    body: [0, 0.3, -0.08],
     bodyTilt: [0, 0, 0],
-    bodySize: [0.51, 0.33, 0.63],
-    head: [-0.02, 0.36, 0.6],
+    bodySize: [0.48, 0.31, 0.55],
+    head: [-0.02, 0.43, 0.55],
     headTilt: [0.3, 0, 0.35],
     paws: [
-      [0.3, 0.07, 0.62],
-      [-0.16, 0.18, 0.98],
-      [0.44, 0.07, -0.48],
-      [-0.44, 0.07, -0.48],
+      [0.3, 0.08, 0.6],
+      [-0.2, 0.2, 0.92],
+      [0.42, 0.08, -0.46],
+      [-0.42, 0.08, -0.46],
     ],
     tongue: 0,
   },
@@ -66,10 +66,10 @@ export const POSES = {
 
 // shoulders and hips, in the body's own frame
 const JOINTS = [
-  [0.2, -0.12, 0.34],
-  [-0.2, -0.12, 0.34],
-  [0.22, -0.12, -0.32],
-  [-0.22, -0.12, -0.32],
+  [0.19, -0.12, 0.3],
+  [-0.19, -0.12, 0.3],
+  [0.21, -0.12, -0.3],
+  [-0.21, -0.12, -0.3],
 ];
 
 // What he can get up to, how long each lasts (seconds), what usually comes next, and what a boop says
@@ -195,7 +195,7 @@ export function createPug({ onAction = () => {} } = {}) {
 
       // ease into the pose for what he's doing; lying down and getting up take a little longer
       const target = POSES[ACTIONS[action].pose];
-      const rate = 1 - Math.exp(-delta / (action === 'lie' || pose.body[1] < 0.45 ? 0.55 : 0.28));
+      const rate = 1 - Math.exp(-delta / (action === 'lie' || pose.body[1] < 0.42 ? 0.3 : 0.16));
       approach(pose.body, target.body, rate);
       approach(pose.bodyTilt, target.bodyTilt, rate);
       approach(pose.bodySize, target.bodySize, rate);
@@ -207,7 +207,7 @@ export function createPug({ onAction = () => {} } = {}) {
       result.moving = moving;
     }
 
-    const asleep = action === 'lie' ? THREE.MathUtils.clamp((0.5 - pose.body[1]) / 0.18, 0, 1) : 0;
+    const asleep = action === 'lie' ? THREE.MathUtils.clamp((0.48 - pose.body[1]) / 0.17, 0, 1) : 0;
     const awake = 1 - asleep;
 
     // body, with breathing and a bob while walking
