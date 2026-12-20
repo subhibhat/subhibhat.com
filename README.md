@@ -80,6 +80,18 @@ src/
 public/                    favicon
 ```
 
+## Screenshots
+
+`npm run shots` saves screenshots of the page into `shots/` (not committed): phone, tablet portrait and landscape, laptop and a wide monitor, in the dark and light themes, with Khai Tun held in each of his moods (sit, stand, sniff, lie, and three frames of walking). It builds the site in a `shots` mode, which is production plus a small `window.__khaiTun` handle used to hold him in one action, serves it on port 4179 and drives it with Playwright.
+
+The first time, install the browser Playwright uses:
+
+```bash
+npm install
+npx playwright install chromium
+npm run shots
+```
+
 ## Deployment
 
 The site is hosted on Vercel, which is connected to this repository in Vercel's own settings, so there is no config file here. It builds with `npm run build` and serves `dist/`. Branches other than the production one get preview deployments.

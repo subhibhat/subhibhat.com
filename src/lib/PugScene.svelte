@@ -87,6 +87,11 @@
     });
     pug.setStill(reducedMotion.matches);
 
+    // a handle for the screenshot script (npm run shots); only in dev and the "shots" build, never in production
+    if (import.meta.env.DEV || import.meta.env.MODE === 'shots') {
+      window.__khaiTun = { hold: (name) => pug.hold(name), get action() { return pug.action; } };
+    }
+
     // where he lives on screen: a strip of floor, how big he is, and the left/right edges he may wander to
     let floorY = 0;
     let scale = 1;
@@ -253,6 +258,7 @@
       window.removeEventListener('pointermove', onPointerMove);
       canvas.removeEventListener('pointerdown', onBoop);
       reducedMotion.removeEventListener('change', onMotionChange);
+      delete window.__khaiTun;
       screen.geometry.dispose();
       material.dispose();
       renderer.dispose();

@@ -124,6 +124,9 @@ export function createPug({ onAction = () => {} } = {}) {
   let phase = 0;
   let range = [-1, 1];
   let still = false;
+  // set by hold(): keep doing this one thing (for screenshots)
+  let held = null;
+  let lastNow = 0;
 
   // blinking and ear flicks
   let blinkAt = 2;
@@ -167,6 +170,15 @@ export function createPug({ onAction = () => {} } = {}) {
     }
   }
 
+  // do this one thing until released with hold(null); for screenshots and checks
+  function hold(name) {
+    held = name && ACTIONS[name] ? name : null;
+    if (held) {
+      start(held, lastNow);
+      if (held !== 'walk') actionEnds = Infinity;
+    }
+  }
+
   function boop() {
     hop = 1;
     return ACTIONS[action].boops;
@@ -175,9 +187,10 @@ export function createPug({ onAction = () => {} } = {}) {
   // `scale` converts his body lengths to world units; `look` is the pointer in -1..1 screen space
   function update(now, delta, scale, look) {
     const result = {};
+    lastNow = now;
 
     if (!still) {
-      if (action !== 'walk' && now > actionEnds) start(pick(ACTIONS[action].next), now);
+      if (action !== 'walk' && now > actionEnds) start(held ?? pick(ACTIONS[action].next), now);
 
       // walking: turn to face where he's going, then trot there
       let moving = 0;
@@ -191,7 +204,7 @@ export function createPug({ onAction = () => {} } = {}) {
           moving = Math.abs(step) / (scale * delta || 1);
           phase += (moving / STRIDE) * delta * 1.4;
         }
-        if (Math.abs(distance) < 0.01 * scale) start(pick(ACTIONS.walk.next), now);
+        if (Math.abs(distance) < 0.01 * scale) start(held === 'walk' ? 'walk' : pick(ACTIONS.walk.next), now);
       }
       const turn = shortestAngle(yaw, wantYaw);
       yaw += Math.sign(turn) * Math.min(Math.abs(turn), TURN_SPEED * delta);
@@ -282,5 +295,5 @@ export function createPug({ onAction = () => {} } = {}) {
     };
   }
 
-  return { update, setRange, setStill, boop, start, get action() { return action; } };
+  return { update, setRange, setStill, boop, start, hold, get action() { return action; } };
 }
