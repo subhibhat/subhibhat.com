@@ -95,9 +95,6 @@ export const fragmentShader = /* glsl */ `
     float fur = sdEllipsoid(bp - vec3(0.0, 0.0, uBodySize.z * 0.25), uBodySize * vec3(1.0, 1.0, 0.72));
     fur = smin(fur, sdEllipsoid(bp - vec3(0.0, -0.01, -uBodySize.z * 0.36), uBodySize * vec3(0.86, 0.9, 0.6)), 0.16);
     fur = smin(fur, sdEllipsoid(bp - vec3(0.0, -0.05, uBodySize.z * 0.55), vec3(0.36, 0.34, 0.28)), 0.1);
-    // loose skin rolls over the shoulders
-    float shoulders = abs(bp.z - uBodySize.z * 0.4);
-    fur = smin(fur, ridge(shoulders, fur, 0.04 * smoothstep(-0.1, 0.15, bp.y)), 0.025);
     // haunches, so the hind legs have hips
     vec3 hq = vec3(abs(bp.x), bp.y, bp.z) - vec3(uBodySize.x * 0.6, -uBodySize.y * 0.3, -uBodySize.z * 0.45);
     fur = smin(fur, sdEllipsoid(hq, vec3(0.15, 0.2, 0.2)), 0.08);
@@ -122,19 +119,13 @@ export const fragmentShader = /* glsl */ `
     // the roll of skin round the neck
     head = smin(head, sdEllipsoid(hp - vec3(0.0, -0.31, -0.04), vec3(0.38, 0.14, 0.31)), 0.03);
 
-    // wrinkles, modelled as rolls of skin on the face so they catch the light and shade their creases
+    // folds of skin, modelled so they catch the light
     vec2 f = hp.xy;
     float front = smoothstep(0.08, 0.2, hp.z);
-    // the big roll of skin over the nose, from cheek to cheek between the eyes
-    float noseRoll = ridge(abs(length(f - vec2(0.0, -0.12)) - 0.19), head, 0.058 * smoothstep(-0.01, 0.04, f.y) * smoothstep(0.14, 0.08, abs(f.x)) * front);
-    // soft brows over each eye
-    float brows = ridge(abs(length(vec2(abs(f.x), f.y) - vec2(0.19, 0.0)) - 0.14), head, 0.03 * smoothstep(0.1, 0.13, f.y) * smoothstep(0.08, 0.13, abs(f.x)) * front);
-    // two broad folds across the forehead
-    float forehead = min(
-      ridge(abs(length(f - vec2(0.0, -0.08)) - 0.29), head, 0.036 * smoothstep(0.17, 0.2, f.y) * smoothstep(0.22, 0.12, abs(f.x)) * front),
-      ridge(abs(length(f - vec2(0.0, -0.08)) - 0.36), head, 0.031 * smoothstep(0.24, 0.27, f.y) * smoothstep(0.2, 0.1, abs(f.x)) * front)
-    );
-    head = smin(head, min(noseRoll, min(brows, forehead)), 0.015);
+    // just the pug's own folds, soft and padded: the roll over the nose and one over the brow
+    float noseRoll = ridge(abs(length(f - vec2(0.0, -0.12)) - 0.19), head, 0.06 * smoothstep(-0.02, 0.05, f.y) * smoothstep(0.15, 0.07, abs(f.x)) * front);
+    float browFold = ridge(abs(length(f - vec2(0.0, -0.08)) - 0.3), head, 0.05 * smoothstep(0.16, 0.22, f.y) * smoothstep(0.24, 0.1, abs(f.x)) * front);
+    head = smin(head, min(noseRoll, browFold), 0.05);
     fur = smin(fur, head, 0.07);
 
     // the black mask: a puffy two-part muzzle and chin, and the folded ears
@@ -316,8 +307,8 @@ export const fragmentShader = /* glsl */ `
         float light = mix(0.52, 1.04, smoothstep(-0.35, 0.75, ndl));
         float ao = clamp(mapOnly(p + n * 0.08) / 0.08, 0.0, 1.0);
         // creases between folds go darker
-        float crease = clamp(mapOnly(p + n * 0.025) / 0.025, 0.0, 1.0);
-        vec3 color = base * light * mix(0.72, 1.0, ao) * mix(0.62, 1.0, crease);
+        float crease = clamp(mapOnly(p + n * 0.04) / 0.04, 0.0, 1.0);
+        vec3 color = base * light * mix(0.72, 1.0, ao) * mix(0.85, 1.0, crease);
         color *= mix(0.8, 1.0, smoothstep(0.0, 0.18, p.y));
         color += base * 0.1 * clamp(-n.y, 0.0, 1.0);
         float sheen = pow(max(dot(reflect(-l, n), v), 0.0), 18.0);
