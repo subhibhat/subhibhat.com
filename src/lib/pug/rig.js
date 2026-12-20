@@ -131,6 +131,7 @@ export function createPug({ onAction = () => {} } = {}) {
   let flickStart = -10;
   let flickSide = 0;
   let hop = 0;
+  let crouch = 0;
 
   function start(name, now) {
     action = name;
@@ -143,6 +144,8 @@ export function createPug({ onAction = () => {} } = {}) {
       let next = x;
       for (let tries = 0; tries < 6 && Math.abs(next - x) < span * 0.25; tries++) next = left + Math.random() * span;
       targetX = next;
+      // a little crouch before he sets off
+      crouch = 1;
     }
     onAction(name, ACTIONS[name]);
   }
@@ -182,7 +185,7 @@ export function createPug({ onAction = () => {} } = {}) {
       if (action === 'walk') {
         const distance = targetX - x;
         wantYaw = Math.sign(distance || 1) * (Math.PI / 2);
-        if (Math.abs(shortestAngle(yaw, wantYaw)) < 0.5) {
+        if (Math.abs(shortestAngle(yaw, wantYaw)) < 0.5 && crouch < 0.25) {
           const step = Math.sign(distance) * Math.min(Math.abs(distance), WALK_SPEED * scale * delta);
           x += step;
           moving = Math.abs(step) / (scale * delta || 1);
@@ -214,9 +217,10 @@ export function createPug({ onAction = () => {} } = {}) {
     const breath = still ? 0 : Math.sin(now * THREE.MathUtils.lerp(2.8, 1.65, asleep));
     const walking = still ? 0 : Math.min(1, (result.moving ?? 0) * 4);
     hop *= Math.exp(-delta * 6);
-    const bob = Math.abs(Math.sin(phase)) * 0.03 * walking + Math.sin(hop * Math.PI) * hop * 0.12;
+    crouch *= Math.exp(-delta * 5);
+    const bob = Math.abs(Math.sin(phase)) * 0.03 * walking + Math.sin(hop * Math.PI) * hop * 0.12 - Math.sin(crouch * Math.PI) * 0.045;
     const body = new THREE.Vector3(...pose.body).add(new THREE.Vector3(0, bob, 0));
-    const bodyQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(pose.bodyTilt[0], 0, pose.bodyTilt[2] + Math.sin(phase) * 0.04 * walking));
+    const bodyQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(pose.bodyTilt[0] + Math.sin(phase * 2) * 0.025 * walking, 0, pose.bodyTilt[2] + Math.sin(phase) * 0.04 * walking));
     const breathe = 1 + breath * THREE.MathUtils.lerp(0.012, 0.03, asleep);
     const bodySize = new THREE.Vector3(...pose.bodySize).multiply(new THREE.Vector3(breathe, breathe, 1 + (breathe - 1) * 0.5));
 

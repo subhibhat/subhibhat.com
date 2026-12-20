@@ -30,7 +30,7 @@
   const BODY_HEIGHT = 1.5;
 
   const COLORS = {
-    uFur: '#f1dfc0',
+    uFur: '#ead3ae',
     uBelly: '#f3d8cf',
     uMask: '#2c2624',
     uEye: '#14100e',
