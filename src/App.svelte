@@ -8,6 +8,7 @@
   import Weather from './lib/Weather.svelte';
   import WeatherTestPanel from './lib/WeatherTestPanel.svelte';
   import { socials } from './lib/socials.js';
+  import Works from './lib/Works.svelte';
 
   let header;
   let hero;
@@ -32,6 +33,7 @@
 
   <section class="hero" bind:this={hero}>
     <h1>Subhibhat<br />Srikam</h1>
+    <Works />
   </section>
 
   <footer>

@@ -73,6 +73,7 @@ src/
     provinces.js           nearest Thai province from coordinates
     weatherIcons.js        weather icons
     socials.js             social links
+    works.js, Works.svelte things Oat has made, one line under the name
     shapes/                particle layouts for the earlier version
     sound/                 Web Audio engine, music, ambience and cues
 public/                    favicon
@@ -84,7 +85,7 @@ The site is hosted on Vercel, which is connected to this repository in Vercel's 
 
 ## Notes
 
-- To change the links, edit `src/lib/socials.js`.
+- To change the links, edit `src/lib/socials.js`. To change the works under the name, edit `src/lib/works.js`; the line only drifts sideways when it's wider than the screen.
 - To add a special day, add an entry to `OCCASIONS` in `src/lib/occasions.js` and a matching pose in `src/lib/shapes/occasionPoses.js`.
 - To change the default weather location, edit `FALLBACK_LOCATION` in `src/lib/weather.js`.
 - If you change what a consent category does, bump `VERSION` in `src/lib/consent.js` so everyone is asked again.

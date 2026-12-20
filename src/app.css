@@ -1,4 +1,4 @@
-/* Colours come from Khai Tun himself: dark is his black mask, light is his fawn coat */
+/* Colours come from Khai Tun's world: dark is his black mask, light is the concrete floor he naps on */
 :root {
   --bg: #26201d;
   --fg: #efdec6;
@@ -11,10 +11,10 @@
 }
 
 :root[data-theme='light'] {
-  --bg: #e6cfac;
+  --bg: #cdc6bb;
   --fg: #2b2522;
-  --muted: #6c5644;
-  --line: rgba(43, 37, 34, 0.2);
+  --muted: #5f564d;
+  --line: rgba(43, 37, 34, 0.22);
   color-scheme: light;
 }
 

@@ -5,7 +5,8 @@
   import { playBoop, setSoundScene } from './sound/index.js';
 
   // Khai Tun as a soft, rounded 3D pug. He sits, breathes, blinks, flicks his ears and pants,
-  // follows the cursor with his head, then dozes off and snores for a while before waking again.
+  // follows the cursor with his head, then lies down for a nap with a paw by his face and snores
+  // for a while before sitting up again.
   // `stage()` returns { top, bottom } in pixels: the free space he should fit into on portrait screens
   let { stage = null } = $props();
 
@@ -21,12 +22,12 @@
   const BUBBLE_MS = 1400;
   const SNORE_MS = 2600;
   const BLINK_SECONDS = 0.16;
-  const SETTLE_SECONDS = 1.6;
+  const SETTLE_SECONDS = 3;
   const BREATH_AWAKE = 1.8;
   const BREATH_ASLEEP = 1.05;
   // portrait layout: half the room he needs (pug-local units) and breathing space in px
-  const SHAPE_HALF_HEIGHT = 1.2;
-  const SHAPE_HALF_WIDTH = 0.9;
+  const SHAPE_HALF_HEIGHT = 1.15;
+  const SHAPE_HALF_WIDTH = 1.15;
   const STAGE_PADDING = 16;
   const LANDSCAPE_ASPECT = 1.2;
   const WIDE_SCALE = 1.15;
@@ -160,6 +161,8 @@
       const sleepTarget = !still && DAY[stepIndex].name === 'asleep' ? 1 : 0;
       sleep += (sleepTarget - sleep) * Math.min(1, delta / (SETTLE_SECONDS / 4));
       const awake = 1 - sleep;
+      // every part goes to its place for the pose first; the motion below is added on top
+      pug.setPose(THREE.MathUtils.smoothstep(sleep, 0, 1));
 
       // blinking, with the odd double blink
       if (elapsed > blinkAt + BLINK_SECONDS) blinkAt = elapsed + (Math.random() < 0.2 ? 0.12 : 2.5 + Math.random() * 3);
@@ -172,22 +175,22 @@
       const breathRate = THREE.MathUtils.lerp(BREATH_AWAKE, BREATH_ASLEEP, sleep);
       const breath = still ? 0 : Math.sin(elapsed * breathRate * Math.PI * 0.5);
       const depth = THREE.MathUtils.lerp(0.018, 0.045, sleep);
-      pug.body.scale.set(1 + breath * depth * 0.6, 1 + breath * depth, 1 + breath * depth * 0.8);
+      pug.torso.scale.multiply(new THREE.Vector3(1 + breath * depth * 0.6, 1 + breath * depth, 1 + breath * depth * 0.8));
 
       // snoring: the muzzle puffs out on each breath out, and a little "z" drifts up
       const puff = Math.max(0, -breath) * sleep;
-      pug.muzzle.scale.set(1.25 * (1 + puff * 0.12), 0.85, 0.6 * (1 + puff * 0.2));
+      pug.muzzle.scale.set(1.35 * (1 + puff * 0.12), 0.95, 0.72 * (1 + puff * 0.2));
       if (!still && sleep > 0.9 && breath < -0.97 && elapsed - lastSnore > 2) {
         lastSnore = elapsed;
-        const spot = toScreen(pug.head, new THREE.Vector3(0.35, 0.45, 0.2));
+        const spot = toScreen(pug.head, new THREE.Vector3(-0.2, 0.5, 0.3));
         say('z', spot.x, spot.y, 'snores');
       }
 
       // panting tongue while awake
       const pant = still ? 0.5 : 0.5 + 0.5 * Math.sin(elapsed * 7);
       pug.tongue.visible = awake > 0.05;
-      pug.tongue.scale.set(0.95 * awake, 1.3 * awake * (0.85 + pant * 0.3), 0.45 * awake);
-      pug.tongue.position.y = -0.36 - pant * 0.03 * awake;
+      pug.tongue.scale.set(awake, 1.3 * awake * (0.85 + pant * 0.3), 0.45 * awake);
+      pug.tongue.position.y = -0.3 - pant * 0.025 * awake;
 
       // now and then one ear flicks
       if (!still && elapsed > flickAt) {
@@ -203,15 +206,14 @@
       });
 
       // tail wags while awake
-      pug.tail.rotation.z = still ? 0 : Math.sin(elapsed * 9) * 0.35 * awake;
+      pug.tail.rotation.z += still ? 0 : Math.sin(elapsed * 9) * 0.25 * awake;
 
-      // head: follows the cursor while awake, droops when he dozes off
+      // head: follows the cursor while awake, with a slow curious tilt
       smoothPointer.lerp(pointerInside ? pointer : origin, 0.06);
       const sway = still ? 0 : Math.sin(elapsed * 0.5) * 0.06;
-      pug.head.rotation.y = (smoothPointer.x * 0.55 - TURN * 0.4) * awake;
-      pug.head.rotation.x = -smoothPointer.y * 0.3 * awake + 0.32 * sleep;
-      pug.head.rotation.z = sway * awake - 0.12 * sleep;
-      pug.head.position.y = 0.38 - 0.1 * sleep;
+      pug.head.rotation.y += (smoothPointer.x * 0.55 - TURN * 0.4) * awake;
+      pug.head.rotation.x += -smoothPointer.y * 0.3 * awake;
+      pug.head.rotation.z += sway * awake;
 
       // a boop squashes him for a moment
       boop *= Math.pow(0.02, delta);
