@@ -60,7 +60,7 @@
   <section class="hero" bind:this={hero}>
     <p class="prompt" aria-hidden="true" data-fit><span>oat@sisaket:~$</span> whoami</p>
     <TypedName lines={['Subhibhat', 'Srikam']} />
-    <p class="lead" data-fit>Hi, I'm Oat, a Sisaket kid living in Don Mueang. Claude Code writes my code these days. I just pick the stack: Go, Next.js and TypeScript. My pug, Khai Tun, snores nearby.</p>
+    <p class="lead" data-fit>Hi, I'm Oat, born in Sisaket and living in Don Mueang. Claude Code writes my code these days. I just pick the stack: Go, Next.js and TypeScript. My pug, Khai Tun, snores nearby.</p>
     <p class="prompt" aria-hidden="true" data-fit><span>oat@sisaket:~$</span> ls links</p>
     <nav aria-label="Social links" data-fit>
       {#each socials as social}
