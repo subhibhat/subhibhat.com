@@ -25,7 +25,7 @@ It is a single page with one character: **Khai Tun**, a pug drawn entirely out o
 | Build | [Vite](https://vite.dev/) |
 | Audio | Web Audio API |
 | Weather | Open-Meteo forecast API |
-| Hosting | GitHub Pages, deployed with GitHub Actions |
+| Hosting | Vercel, behind Cloudflare |
 
 ## Getting started
 
@@ -79,9 +79,9 @@ public/                    favicon and .nojekyll
 
 ## Deployment
 
-The site is published to GitHub Pages by `.github/workflows/deploy.yml`. It runs `npm ci` and `npm run build`, then deploys `dist/`.
+[subhibhat.com](https://subhibhat.com) is hosted on Vercel (project `homepage`). The production branch is **`main`**, so every push to `main` goes live. Pushes to other branches get a preview deployment, which needs a Vercel login to open.
 
-It runs when changes are pushed to the **`production`** branch, or manually with *Run workflow*. Pushes to `main` do not deploy, so merge `main` into `production` to release. Only the newest push deploys, and an older run still in progress is cancelled.
+`.github/workflows/deploy.yml` also publishes the **`production`** branch to GitHub Pages. That copy does not serve subhibhat.com, and its script currently fails to load (404) because the asset paths assume the site is at the domain root.
 
 ## Notes
 
