@@ -77,20 +77,19 @@
 
 <style>
   h1 {
-    font-weight: 300;
-    font-size: clamp(48px, min(9vw, 16vh), 128px);
-    line-height: 0.92;
-    letter-spacing: -0.045em;
-    text-transform: uppercase;
+    margin: 12px 0 0;
+    min-width: 0;
+    overflow-wrap: break-word;
+    font-weight: 400;
+    font-size: clamp(34px, min(5.4vw, 9vh), 80px);
+    line-height: 1.1;
+    letter-spacing: -0.04em;
   }
 
   .line {
     display: block;
+    width: fit-content;
     white-space: nowrap;
-  }
-
-  .line:last-child {
-    color: var(--muted);
   }
 
   .scramble {

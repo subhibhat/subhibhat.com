@@ -95,7 +95,7 @@
     border: 1px solid var(--line);
     border-radius: 18px;
     background: var(--bg);
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18);
+    box-shadow: 0 12px 40px var(--shadow);
     pointer-events: auto;
     animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.1, 1) both;
   }
@@ -199,7 +199,7 @@
   }
 
   dialog::backdrop {
-    background: rgba(0, 0, 0, 0.45);
+    background: var(--scrim);
     backdrop-filter: blur(4px);
     -webkit-backdrop-filter: blur(4px);
   }
@@ -324,6 +324,17 @@
     from {
       opacity: 0;
       transform: translateY(16px);
+    }
+  }
+
+  /* on wide screens the banner sits top right, so it doesn't cover the session */
+  @media (min-width: 901px) {
+    .banner {
+      top: 96px;
+      right: var(--edge);
+      bottom: auto;
+      left: auto;
+      width: 340px;
     }
   }
 

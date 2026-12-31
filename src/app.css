@@ -1,8 +1,12 @@
+/* Hallmark · redesign: full · theme: brand (kept) · genre: modern-minimal · built: by hand · hero: a shell session beside Khai Tun */
 :root {
   --bg: #0b0b0c;
   --fg: #f2f2f0;
   --muted: #8a8a88;
   --line: rgba(242, 242, 240, 0.12);
+  --shadow: rgba(0, 0, 0, 0.18);
+  --scrim: rgba(0, 0, 0, 0.45);
+  --edge: clamp(16px, 3vw, 40px);
   --sans: 'Inter', 'Noto Sans Thai', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mono: 'JetBrains Mono', 'Noto Sans Thai', ui-monospace, Consolas, monospace;
   color-scheme: dark;
@@ -36,18 +40,17 @@
 }
 
 html,
-body,
-#app {
-  height: 100%;
+body {
+  overflow-x: clip;
 }
 
 body {
   background: var(--bg);
   color: var(--fg);
-  font-family: var(--sans);
-  font-weight: 300;
+  font-family: var(--mono);
+  font-weight: 400;
   -webkit-font-smoothing: antialiased;
-  overflow: hidden;
+  min-height: 100vh;
 }
 
 a {

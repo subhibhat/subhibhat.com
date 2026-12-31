@@ -21,7 +21,7 @@
     if (!header || !hero) return null;
     const range = document.createRange();
     const textRight = Math.max(
-      ...[...hero.querySelectorAll('.line, .lead')].map((element) => {
+      ...[...hero.querySelectorAll('[data-fit], .line')].map((element) => {
         range.selectNodeContents(element);
         return range.getBoundingClientRect().right;
       }),
@@ -48,7 +48,7 @@
   <header bind:this={header}>
     <a class="mark" href="/">Oat &amp; Khai Tun</a>
     <div class="header-end">
-      <span class="meta"><Weather /> <span class="clock"><span class="dot"></span> {localTime} ICT</span></span>
+      <span class="meta"><Weather /> <span class="clock">{localTime} ICT</span></span>
       <div class="toggles">
         <SoundToggle />
         <ThemeToggle />
@@ -56,23 +56,23 @@
     </div>
   </header>
 
+  <!-- the prompts are scenery, so screen readers skip them -->
   <section class="hero" bind:this={hero}>
+    <p class="prompt" aria-hidden="true" data-fit><span>oat@sisaket:~$</span> whoami</p>
     <TypedName lines={['Subhibhat', 'Srikam']} />
-    <p class="lead">Hi, I'm Oat, a developer in Sisaket. I build web software with Go, Next.js and TypeScript. My pug, Khai Tun, usually snores nearby.</p>
+    <p class="lead" data-fit>Hi, I'm Oat, a developer in Sisaket. I build web software with Go, Next.js and TypeScript. My pug, Khai Tun, usually snores nearby.</p>
+    <p class="prompt" aria-hidden="true" data-fit><span>oat@sisaket:~$</span> ls links</p>
+    <nav aria-label="Social links" data-fit>
+      {#each socials as social}
+        <a href={social.url} target="_blank" rel="noreferrer">{social.label}</a>
+      {/each}
+    </nav>
+    <p class="prompt" aria-hidden="true"><span>oat@sisaket:~$</span> <i class="cursor"></i></p>
   </section>
 
   <footer>
-    <span><span class="year">© {new Date().getFullYear()} ·</span> <button class="privacy" onclick={openPrivacySettings}>Privacy</button></span>
-
-    <nav aria-label="Social links">
-      {#each socials as social}
-        <a href={social.url} target="_blank" rel="noreferrer" aria-label={social.label} title={social.label}>
-          <svg viewBox="0 0 24 24" aria-hidden="true" class:filled={social.filled}>
-            <path d={social.path} />
-          </svg>
-        </a>
-      {/each}
-    </nav>
+    <span>© {new Date().getFullYear()}</span>
+    <button class="privacy" onclick={openPrivacySettings}>Privacy</button>
   </footer>
 </main>
 
@@ -86,11 +86,13 @@
   main {
     position: relative;
     z-index: 1;
-    height: 100vh;
-    height: 100dvh;
+    min-height: 100vh;
+    min-height: 100dvh;
     display: grid;
-    grid-template-rows: auto 1fr auto;
-    padding: clamp(16px, 3vw, 40px);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 16px;
+    padding: var(--edge);
     pointer-events: none;
   }
 
@@ -98,21 +100,36 @@
     pointer-events: auto;
   }
 
-  header,
-  footer {
+  header {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    gap: 16px;
-    font-family: var(--mono);
-    font-size: 12px;
-    letter-spacing: 0.02em;
+    gap: 8px 16px;
+    font-size: 13px;
     color: var(--muted);
   }
 
   .mark {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
     color: var(--fg);
     white-space: nowrap;
+  }
+
+  .header-end {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-left: auto;
+  }
+
+  .meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 16px;
+    font-variant-numeric: tabular-nums;
   }
 
   .toggles {
@@ -120,59 +137,81 @@
     gap: 8px;
   }
 
-  .header-end {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-  }
-
-  .meta {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .clock {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: #3ecf8e;
-    animation: pulse 2.4s ease-in-out infinite;
-  }
-
   .hero {
     align-self: center;
-    max-width: 720px;
+    max-width: 44ch;
+    min-width: 0;
+    font-size: clamp(14px, 1.15vw, 17px);
+    line-height: 1.6;
     animation: rise 1.2s cubic-bezier(0.2, 0.7, 0.1, 1) both;
   }
 
+  .prompt {
+    width: fit-content;
+    color: var(--fg);
+  }
+
+  .prompt span {
+    color: var(--muted);
+  }
+
   .lead {
-    max-width: 34em;
-    margin-top: 28px;
-    font-size: clamp(15px, 1.4vw, 18px);
+    margin: 16px 0 28px;
+    color: var(--muted);
+  }
+
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    width: fit-content;
+    gap: 0 3ch;
+    margin: 4px 0 20px;
+  }
+
+  nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--fg);
+    text-transform: lowercase;
+    text-decoration: underline;
+    text-decoration-color: var(--line);
+    text-underline-offset: 4px;
+  }
+
+  nav a:hover {
+    text-decoration-color: currentColor;
+  }
+
+  .cursor {
+    display: inline-block;
+    width: 1ch;
+    height: 1.2em;
+    vertical-align: text-bottom;
+    background: var(--fg);
+    animation: blink 1.1s steps(1) infinite;
+  }
+
+  footer {
+    display: flex;
+    align-items: center;
+    gap: 3ch;
+    font-size: 13px;
     color: var(--muted);
   }
 
   .privacy {
+    min-height: 44px;
     padding: 0;
     border: 0;
     background: none;
     color: inherit;
     font: inherit;
-    letter-spacing: inherit;
-    text-decoration: underline dotted;
-    text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
-    text-underline-offset: 3px;
+    text-decoration: underline;
+    text-decoration-color: var(--line);
+    text-underline-offset: 4px;
     cursor: pointer;
     pointer-events: auto;
-    transition: color 0.3s;
   }
 
   .privacy:hover {
@@ -180,91 +219,50 @@
     text-decoration-color: currentColor;
   }
 
+  a:focus-visible,
   .privacy:focus-visible {
-    outline: 1px solid var(--fg);
+    outline: 2px solid var(--fg);
     outline-offset: 3px;
-  }
-
-  nav {
-    display: flex;
-    gap: 8px;
-  }
-
-  nav a {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    border: 1px solid var(--line);
-    border-radius: 50%;
-    color: var(--fg);
-    backdrop-filter: blur(6px);
-    transition: background 0.3s, color 0.3s, transform 0.3s;
-  }
-
-  nav a:hover,
-  nav a:focus-visible {
-    background: var(--fg);
-    color: var(--bg);
-    transform: translateY(-2px);
-    outline: none;
-  }
-
-  nav svg {
-    width: 18px;
-    height: 18px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.5;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-
-  nav svg.filled {
-    fill: currentColor;
-    stroke: none;
   }
 
   @keyframes rise {
     from {
       opacity: 0;
-      transform: translateY(24px);
+      transform: translateY(16px);
     }
   }
 
-  @keyframes pulse {
+  @keyframes blink {
     50% {
-      opacity: 0.3;
+      opacity: 0;
     }
   }
 
   @media (max-width: 900px) {
     .hero {
       align-self: end;
-      margin-bottom: 40px;
     }
   }
 
-  /* landscape phones: Khai Tun sits on the right (MorphScene's LANDSCAPE_ASPECT), so keep the text left */
+  /* upright screens: always leave him room above the session, and let the page scroll if it must */
+  @media (max-width: 900px) and (max-aspect-ratio: 6/5) {
+    .hero {
+      margin-top: 180px;
+    }
+  }
+
+  /* landscape phones: Khai Tun sits on the right, so keep the session narrow and tight */
   @media (max-width: 900px) and (min-aspect-ratio: 6/5) {
     .hero {
       max-width: 55%;
     }
-  }
 
-  /* very narrow phones: the toggles drop to a second row instead of widening the page */
-  @media (max-width: 360px) {
-    header {
-      flex-wrap: wrap;
-    }
-
-    .header-end {
-      margin-left: auto;
+    .lead {
+      margin: 8px 0 12px;
     }
   }
 
   @media (max-width: 420px) {
-    .year,
     .clock {
       display: none;
     }
@@ -272,7 +270,7 @@
 
   @media (prefers-reduced-motion: reduce) {
     .hero,
-    .dot {
+    .cursor {
       animation: none;
     }
   }

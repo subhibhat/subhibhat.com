@@ -476,7 +476,7 @@
   canvas {
     position: fixed;
     inset: 0;
-    width: 100vw;
+    width: 100%;
     height: 100vh;
     height: 100dvh;
     display: block;
