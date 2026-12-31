@@ -47,13 +47,12 @@
   </header>
 
   <section class="hero" bind:this={hero}>
-    <p class="eyebrow">Developer — Go · Next.js · TypeScript</p>
     <TypedName lines={['Subhibhat', 'Srikam']} />
-    <p class="lead">Hi, I'm Oat. I build quiet, useful software for the web — <br />usually with Khai Tun the pug snoring nearby.</p>
+    <p class="lead">Hi, I'm Oat, a developer in Sisaket. I build web software with Go, Next.js and TypeScript. My pug, Khai Tun, usually snores nearby.</p>
   </section>
 
   <footer>
-    <span class="copy">© {new Date().getFullYear()} · <button class="privacy" onclick={openPrivacySettings}>Privacy</button></span>
+    <span><span class="year">© {new Date().getFullYear()} ·</span> <button class="privacy" onclick={openPrivacySettings}>Privacy</button></span>
 
     <nav aria-label="Social links">
       {#each socials as social}
@@ -144,14 +143,8 @@
     animation: rise 1.2s cubic-bezier(0.2, 0.7, 0.1, 1) both;
   }
 
-  .eyebrow {
-    font-family: var(--mono);
-    font-size: 12px;
-    color: var(--muted);
-    margin-bottom: 20px;
-  }
-
   .lead {
+    max-width: 34em;
     margin-top: 28px;
     font-size: clamp(15px, 1.4vw, 18px);
     color: var(--muted);
@@ -240,10 +233,6 @@
       align-self: end;
       margin-bottom: 40px;
     }
-
-    .lead br {
-      display: none;
-    }
   }
 
   /* landscape phones: Khai Tun sits on the right (MorphScene's LANDSCAPE_ASPECT), so keep the text left */
@@ -253,8 +242,19 @@
     }
   }
 
+  /* very narrow phones: the toggles drop to a second row instead of widening the page */
+  @media (max-width: 360px) {
+    header {
+      flex-wrap: wrap;
+    }
+
+    .header-end {
+      margin-left: auto;
+    }
+  }
+
   @media (max-width: 420px) {
-    .copy,
+    .year,
     .clock {
       display: none;
     }
