@@ -7,7 +7,7 @@
   import { playBoop, setSoundScene } from './sound/index.js';
   import { onWeather } from './weather.js';
 
-  // `stage()` returns { top, bottom } in pixels: the free space he should fit into on portrait screens
+  // `stage()` returns { top, bottom, textRight } in pixels: the header's bottom edge, the text's top and right edges
   let { stage = null } = $props();
 
   let canvas;
@@ -25,11 +25,15 @@
   // falling rain/snow wraps within this band (pug-local units)
   const FALL_TOP = 1.7;
   const FALL_HEIGHT = 3.4;
-  // portrait layout: how much room (pug-local units) he and his hats/props need, and breathing space in px
+  // how much room (pug-local units) he and his hats/props need, and breathing space in px
   const SHAPE_RADIUS = 1.55;
   const SHAPE_HALF_WIDTH = 1.4;
   const STAGE_PADDING = 16;
   const LANDSCAPE_ASPECT = 1.2;
+  // wide layout: front particles look further from the centre than they are, and below MIN_SCALE he is too small to read
+  const PERSPECTIVE_SPREAD = 1.15;
+  const MIN_SCALE = 0.55;
+  const MAX_SCALE = 1.05;
   const HIT_CENTER = new THREE.Vector3(0, 0, 0.3);
   const HIT_EDGE = new THREE.Vector3(1.3, 0, 0.3);
 
@@ -352,24 +356,30 @@
       camera.updateProjectionMatrix();
       const aspect = width / height;
 
-      // wide or landscape screens: Khai Tun sits to the right of the text
+      const halfHeight = camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      const worldPerPixel = (2 * halfHeight) / height;
+      const area = stage?.() ?? { top: height * 0.08, bottom: height * 0.5, textRight: width * 0.5 };
+
+      // wide or landscape screens: fit him into the free space right of the text and under the header
       if (width > 900 || aspect > LANDSCAPE_ASPECT) {
-        baseX = Math.min(1.1 * aspect * 0.5, 1.6);
+        const left = area.textRight + STAGE_PADDING;
+        const right = width - STAGE_PADDING;
+        const halfWidth = (right - left) / 2;
+        const halfRoom = height / 2 - area.top;
+        const fit = (Math.min(halfWidth, halfRoom) / SHAPE_RADIUS) * worldPerPixel;
+        baseX = (((left + right) / 2 - width / 2) * worldPerPixel) / PERSPECTIVE_SPREAD;
         baseY = 0;
-        points.scale.setScalar(1.05 * Math.max(0.6, Math.min(1, aspect / 1.4)));
+        points.scale.setScalar(THREE.MathUtils.clamp(fit, MIN_SCALE, MAX_SCALE));
         return;
       }
 
       // portrait: fit him into the free space between the header and the text below
-      const area = stage?.() ?? { top: height * 0.08, bottom: height * 0.5 };
       const top = area.top + STAGE_PADDING;
       const bottom = area.bottom - STAGE_PADDING;
-      const halfHeight = camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-      const worldPerPixel = (2 * halfHeight) / height;
       const radius = Math.min((bottom - top) / 2 / SHAPE_RADIUS, (width / 2 - STAGE_PADDING) / SHAPE_HALF_WIDTH) * worldPerPixel;
       baseX = 0;
       baseY = halfHeight - ((top + bottom) / 2) * worldPerPixel;
-      points.scale.setScalar(Math.min(radius, 1.05));
+      points.scale.setScalar(Math.min(radius, MAX_SCALE));
     }
 
     const start = performance.now();
