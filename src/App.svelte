@@ -15,19 +15,9 @@
   let header;
   let hero;
 
-  // where Khai Tun may go: under the header, above the text on portrait screens, right of it on wide ones
-  // (offsets for the vertical numbers, so the hero's fly-in animation doesn't skew them)
-  const stage = () => {
-    if (!header || !hero) return null;
-    const range = document.createRange();
-    const textRight = Math.max(
-      ...[...hero.querySelectorAll('.line, .lead')].map((element) => {
-        range.selectNodeContents(element);
-        return range.getBoundingClientRect().right;
-      }),
-    );
-    return { top: header.offsetTop + header.offsetHeight, bottom: hero.offsetTop, textRight };
-  };
+  // Khai Tun's stage is the space between the header and the name, on every screen size
+  // (offsets rather than bounding rects, so the hero's rise animation doesn't skew the numbers)
+  const stage = () => (header && hero ? { top: header.offsetTop + header.offsetHeight, bottom: hero.offsetTop } : null);
 
   onMount(() => {
     const format = new Intl.DateTimeFormat('en-GB', {
@@ -48,7 +38,7 @@
   <header bind:this={header}>
     <a class="mark" href="/">Oat &amp; Khai Tun</a>
     <div class="header-end">
-      <span class="meta"><Weather /> <span class="clock"><span class="dot"></span> {localTime} ICT</span></span>
+      <span class="meta"><Weather /> <span class="clock">{localTime} ICT</span></span>
       <div class="toggles">
         <SoundToggle />
         <ThemeToggle />
@@ -62,15 +52,14 @@
   </section>
 
   <footer>
-    <span><span class="year">© {new Date().getFullYear()} ·</span> <button class="privacy" onclick={openPrivacySettings}>Privacy</button></span>
+    <span class="legal">
+      <span>© {new Date().getFullYear()}</span>
+      <button class="privacy" onclick={openPrivacySettings}>Privacy</button>
+    </span>
 
     <nav aria-label="Social links">
       {#each socials as social}
-        <a href={social.url} target="_blank" rel="noreferrer" aria-label={social.label} title={social.label}>
-          <svg viewBox="0 0 24 24" aria-hidden="true" class:filled={social.filled}>
-            <path d={social.path} />
-          </svg>
-        </a>
+        <a href={social.url} target="_blank" rel="noreferrer">{social.label}</a>
       {/each}
     </nav>
   </footer>
@@ -86,11 +75,15 @@
   main {
     position: relative;
     z-index: 1;
-    height: 100vh;
-    height: 100dvh;
+    width: 100%;
+    max-width: 1600px;
+    min-height: 100vh;
+    min-height: 100dvh;
+    margin: 0 auto;
     display: grid;
-    grid-template-rows: auto 1fr auto;
-    padding: clamp(16px, 3vw, 40px);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(160px, 1fr) auto auto;
+    padding: var(--edge) var(--edge) 0;
     pointer-events: none;
   }
 
@@ -98,21 +91,43 @@
     pointer-events: auto;
   }
 
-  header,
-  footer {
+  header {
+    grid-row: 1;
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    gap: 16px;
-    font-family: var(--mono);
-    font-size: 12px;
-    letter-spacing: 0.02em;
+    gap: 8px 16px;
+    font-size: 14px;
     color: var(--muted);
   }
 
   .mark {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
     color: var(--fg);
+    font-weight: 500;
     white-space: nowrap;
+  }
+
+  .header-end {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-left: auto;
+  }
+
+  .meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .clock {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
   }
 
   .toggles {
@@ -120,109 +135,80 @@
     gap: 8px;
   }
 
-  .header-end {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-  }
-
-  .meta {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .clock {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: #3ecf8e;
-    animation: pulse 2.4s ease-in-out infinite;
-  }
-
   .hero {
-    align-self: center;
-    max-width: 720px;
+    grid-row: 3;
+    container-type: inline-size;
+    min-width: 0;
     animation: rise 1.2s cubic-bezier(0.2, 0.7, 0.1, 1) both;
   }
 
   .lead {
     max-width: 34em;
-    margin-top: 28px;
-    font-size: clamp(15px, 1.4vw, 18px);
+    margin: 24px 0;
+    font-size: clamp(16px, 1.4vw, 19px);
+    line-height: 1.55;
     color: var(--muted);
   }
 
+  footer {
+    grid-row: 4;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0 24px;
+    padding: 8px 0;
+    border-top: 1px solid var(--line);
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  .legal {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
   .privacy {
+    min-height: 44px;
     padding: 0;
     border: 0;
     background: none;
     color: inherit;
     font: inherit;
-    letter-spacing: inherit;
-    text-decoration: underline dotted;
-    text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
-    text-underline-offset: 3px;
+    text-decoration: underline;
+    text-decoration-color: var(--line);
+    text-underline-offset: 4px;
     cursor: pointer;
     pointer-events: auto;
-    transition: color 0.3s;
   }
 
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 24px;
+  }
+
+  nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--fg);
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 4px;
+  }
+
+  nav a:hover,
   .privacy:hover {
     color: var(--fg);
     text-decoration-color: currentColor;
   }
 
+  a:focus-visible,
   .privacy:focus-visible {
-    outline: 1px solid var(--fg);
+    outline: 2px solid var(--fg);
     outline-offset: 3px;
-  }
-
-  nav {
-    display: flex;
-    gap: 8px;
-  }
-
-  nav a {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    border: 1px solid var(--line);
-    border-radius: 50%;
-    color: var(--fg);
-    backdrop-filter: blur(6px);
-    transition: background 0.3s, color 0.3s, transform 0.3s;
-  }
-
-  nav a:hover,
-  nav a:focus-visible {
-    background: var(--fg);
-    color: var(--bg);
-    transform: translateY(-2px);
-    outline: none;
-  }
-
-  nav svg {
-    width: 18px;
-    height: 18px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.5;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-
-  nav svg.filled {
-    fill: currentColor;
-    stroke: none;
   }
 
   @keyframes rise {
@@ -232,47 +218,30 @@
     }
   }
 
-  @keyframes pulse {
-    50% {
-      opacity: 0.3;
-    }
-  }
-
-  @media (max-width: 900px) {
-    .hero {
-      align-self: end;
-      margin-bottom: 40px;
-    }
-  }
-
-  /* landscape phones: Khai Tun sits on the right (MorphScene's LANDSCAPE_ASPECT), so keep the text left */
-  @media (max-width: 900px) and (min-aspect-ratio: 6/5) {
-    .hero {
-      max-width: 55%;
-    }
-  }
-
-  /* very narrow phones: the toggles drop to a second row instead of widening the page */
-  @media (max-width: 360px) {
-    header {
-      flex-wrap: wrap;
+  /* short screens (phones on their side): give the height back to the stage */
+  @media (max-height: 500px) {
+    main {
+      grid-template-rows: auto minmax(110px, 1fr) auto auto;
     }
 
-    .header-end {
-      margin-left: auto;
+    .lead {
+      margin: 8px 0 12px;
     }
   }
 
   @media (max-width: 420px) {
-    .year,
-    .clock {
+    .clock,
+    .legal > span {
       display: none;
+    }
+
+    nav {
+      gap: 0 16px;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .hero,
-    .dot {
+    .hero {
       animation: none;
     }
   }

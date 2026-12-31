@@ -76,10 +76,13 @@
 </h1>
 
 <style>
+  /* sized against the hero's width (cqw), so the name runs edge to edge at any size */
   h1 {
+    min-width: 0;
+    overflow-wrap: break-word;
     font-weight: 300;
-    font-size: clamp(48px, min(9vw, 16vh), 128px);
-    line-height: 0.92;
+    font-size: min(18cqw, 14vh);
+    line-height: 1;
     letter-spacing: -0.045em;
     text-transform: uppercase;
   }
@@ -89,15 +92,20 @@
     white-space: nowrap;
   }
 
-  .line:last-child {
-    color: var(--muted);
-  }
-
   .scramble {
     opacity: 0.35;
   }
 
   .hidden {
     visibility: hidden;
+  }
+
+  @media (min-width: 701px), (min-aspect-ratio: 6/5) {
+    h1 {
+      display: flex;
+      justify-content: space-between;
+      column-gap: 0.25em;
+      font-size: min(10.6cqw, 20vh);
+    }
   }
 </style>
